@@ -82,12 +82,12 @@ Run every script with `python -I`. Output folders must not exist yet (scripts ne
 | 20 | via r29: `r42_lag_daily_r_fix.py <E>\r42_lag_fix` | + CHIRPS sat | daily r at lag 0 / lag −1, rnl and sat | §4.3, Tables 2 and 5 |
 | 21 | `set GX_SET=long`, `set GX_PERIOD=1981-2022`; via r29: `r31_long_record_secondary.py <PD>\expanded_eval_1981_2022_secondary_2026-12-20`, and `r19_dhm_precip_homogeneity_screening.py …\r19_homogeneity_long` | as step 12, step 10 output | skill by period, representativeness, long-record break flags | §4.8, Fig. 5, Table S1 |
 | 22 | `r39_chc_match_all64_2011_2024.py <PD>\chc_match_all64_2011_2024_2026-12-20` (03) | step 9, step 10 output | CHC proximity of the 64 gauges | §2.3, Table 1 |
-| 23 | `r47_study_area_map_no_inset.py <out>` (04) | step 4, polygons, step 9, hydrometric station metadata | Figure 1 | Fig. 1 |
-| 24 | `r36_station_metrics_figure.py <E> <out>` (04) | r10b, r30 outputs | Figure 2 | Fig. 2 |
-| 25 | `r37_diagnosis_figure_64.py <E> <out>` (04) | r25, r30, r33 outputs | Figure 3 | Fig. 3 |
-| 26 | `r41_rainshadow_figure.py <E> <out>` (04) | r30, r40 outputs | Figure 4 | Fig. 4 |
-| 27 | `r38_period_figure.py <step 21 folder> <out>` (04) | r31 outputs | Figure 5 | Fig. 5 |
-| 28 | `r44_graphical_abstract.py <E> <out>` (04) | r30, r34 outputs | graphical abstract | graphical abstract |
+| 23 | `r48_fig1_map_font7.py <out>` (04) | step 4, polygons, step 9, hydrometric station metadata | Figure 1 | Fig. 1 |
+| 24 | `r49_fig2_font7.py <E> <out>` (04) | r10b, r30 outputs | Figure 2 | Fig. 2 |
+| 25 | `r50_fig3_font7.py <E> <out>` (04) | r25, r30, r33 outputs | Figure 3 | Fig. 3 |
+| 26 | `r51_fig4_font7.py <E> <out>` (04) | r30, r40 outputs | Figure 4 | Fig. 4 |
+| 27 | `r52_fig5_font7.py <step 21 folder> <out>` (04) | r31 outputs | Figure 5 | Fig. 5 |
+| 28 | `r53_graphical_abstract_font7.py <E> <out>` (04) | r30, r34 outputs | graphical abstract | graphical abstract |
 | 29 | `r43_station_kmz.py <out>` (05) | step 9 | KMZ and `gauge_locations.csv` | supplementary KMZ |
 | 30 | `r45_md_to_docx.py <in.md> <out.docx>`; `r46_embed_figures.py <docx> <figdir> <out.docx> <tmp>` (05) | manuscript Markdown, figure PDFs | Word files | submission formatting only |
 
@@ -110,3 +110,8 @@ Code: MIT (see `LICENSE`). Data are subject to the terms of their providers (DHM
 ## Citation
 
 See `CITATION.cff`.
+
+
+### Figure scripts (2026-12-24)
+
+The submitted figures were made with r48–r53, which are copies of r47, r36, r37, r41, r38 and r44 with all figure text raised to at least 7 pt and small layout changes (legend position, label offsets). The older scripts are kept in `scripts/04_figures/` for reference.

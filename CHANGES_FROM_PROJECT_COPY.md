@@ -185,3 +185,5 @@ Original: `05_Scripts/roadmap_ready/r43_station_kmz.py`
 ## Raw-workbook filenames (p2a_common.py)
 The project's raw DHM workbook filenames contained a personal name; in this copy they are replaced by generic names DHM_rainfall.xlsx, DHM_tmax.xlsx and DHM_tmin.xlsx. Rename the workbooks received from DHM accordingly before running the preprocessing scripts. No computation changed.
 
+
+- 2026-12-24: added r48–r53 (font-size revision of the figure scripts); r48 has the same GANDAKI_ROOT edit as r47.
