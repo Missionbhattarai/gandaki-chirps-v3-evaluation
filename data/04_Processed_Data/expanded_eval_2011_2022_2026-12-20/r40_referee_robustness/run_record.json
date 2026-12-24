@@ -1,0 +1,6 @@
+{
+ "script": "r40_referee_robustness.py",
+ "status": "POST-HOC after internal referee review",
+ "B": 2000,
+ "seed": 20261223
+}

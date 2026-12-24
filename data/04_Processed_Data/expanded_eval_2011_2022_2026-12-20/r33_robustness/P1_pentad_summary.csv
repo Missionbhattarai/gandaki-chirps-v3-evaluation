@@ -1,0 +1,12 @@
+﻿stat,value
+median_daily_r,0.4370745181356651
+median_pentad_r,0.6735633419942324
+median_pentad_bias_pct,1.5726964017545808
+n_amount_matched_pentads,4359.0
+n_stations_with_matched,64.0
+station_median_wet_days_per_pentad_obs,3.321875
+station_median_wet_days_per_pentad_chirps,4.638512949039265
+n_stations_chirps_more_wet_days,64.0
+station_median_maxday_share_obs,0.5967873934652652
+station_median_maxday_share_chirps,0.419843699691868
+n_stations_chirps_lower_maxshare,64.0
