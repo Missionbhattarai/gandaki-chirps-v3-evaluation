@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
 # Licensed under the MIT License (see LICENSE).
 """Generate KMZ and CSV of the 64 primary and 12 near-boundary DHM rain gauges.
-Coordinates as used in the analysis (official DHM list; workbook coordinates for 806/833 for 806/833). Usage: python -I r43_station_kmz.py <new_output_folder>"""
+Coordinates as used in the analysis (official DHM list; workbook coordinates for 806/833). Usage: python -I r43_station_kmz.py <new_output_folder>"""
 import os
 GANDAKI_ROOT = os.environ.get('GANDAKI_ROOT', os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data')))
 import sys, os, zipfile
