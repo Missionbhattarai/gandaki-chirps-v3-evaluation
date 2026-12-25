@@ -32,4 +32,4 @@ S = dict(n_gauges=len(T), **{c: float(T[c].median()) for c in T.columns if c.sta
          sat_lagm1_minus_lag0_median=float((T['r_sat_lag-1'] - T.r_sat_lag0).median()), sat_n_improve=int((T['r_sat_lag-1'] > T.r_sat_lag0).sum()),
          sat_lagm1_minus_rnl_lag0_median=float((T['r_sat_lag-1'] - T.r_rnl_lag0).median()), n_sat_lagm1_gt_rnl_lag0=int((T['r_sat_lag-1'] > T.r_rnl_lag0).sum()))
 json.dump(dict(script='r42_lag_daily_r_fix.py', summary=S), open(os.path.join(OUT, 'run_record.json'), 'x'), indent=1)
-print(json.dumps(S, indent=1)); print('min n days', T.filter(like='n_').min().min())
+print(json.dumps(S, indent=1)); print('min n days', T.filter(regex='^n_').min().min())
