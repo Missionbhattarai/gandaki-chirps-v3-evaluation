@@ -1,4 +1,6 @@
-"""R25: exploratory diagnosis of CHIRPS v3 errors (protocol 03_Documentation/evaluation/08_Error_Diagnosis_Protocol_D1-D4.md, written before this run).
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
+"""R25: exploratory diagnosis of CHIRPS v3 errors (D1-D4 error diagnosis framework, specified before running).
 16 IN_BASIN gauges, 2011-2024, containing cell, lag 0, QC mask ALL (as v2 primary). Inputs read-only. Usage: python -I r25_error_diagnosis.py <new_output_folder>"""
 import sys, os, json, math
 sys.dont_write_bytecode = True
@@ -49,8 +51,8 @@ for thr in (1.0, 2.0):
         for k in ('lnR', 'lnFR', 'lnIR', 'lnTR', 'lnIR_hit'):
             M = np.nanmedian(np.vstack([per[s][k] for s in D.S16]), axis=0); rho = spearmanr([ELEV[s] for s in D.S16], [per[s][k][0] for s in D.S16]).correlation
             net1.append(dict(threshold_mm=thr, season=sea, component=k, median16=float(M[0]), lo=pct(M[1:], 2.5), hi=pct(M[1:], 97.5), median16_as_ratio=float(np.exp(M[0])), spearman_vs_elev=float(rho)))
-T1 = pd.DataFrame(rows1); T1.to_csv(OUT + r'\D1_frequency_intensity_by_station.csv', index=False, mode='x', encoding='utf-8-sig')
-N1 = pd.DataFrame(net1); N1.to_csv(OUT + r'\D1_network_medians.csv', index=False, mode='x', encoding='utf-8-sig')
+T1 = pd.DataFrame(rows1); T1.to_csv(os.path.join(OUT, 'D1_frequency_intensity_by_station.csv'), index=False, mode='x', encoding='utf-8-sig')
+N1 = pd.DataFrame(net1); N1.to_csv(os.path.join(OUT, 'D1_network_medians.csv'), index=False, mode='x', encoding='utf-8-sig')
 
 # ---------- D2 ----------
 rows2 = []
@@ -68,7 +70,7 @@ for s in D.S16:
     rmse_raw = math.sqrt(mse); r = dict(station_uid=s, name=NAME[s], elev_m=ELEV[s], n_months=N, obs_mean_mm=o.mean(), mean_error_mm=Bm, rmse_raw_mm=rmse_raw, frac_mean_bias=comp_b / mse, frac_seasonal_cycle=comp_s / mse, frac_residual_timing=comp_r / mse)
     for k, v in pred.items(): ok = np.isfinite(v); r['skill_LOYO_' + k] = 1 - math.sqrt(np.mean((v[ok] - o[ok]) ** 2)) / math.sqrt(np.mean((p[ok] - o[ok]) ** 2))
     rows2.append(r)
-T2 = pd.DataFrame(rows2); T2.to_csv(OUT + r'\D2_mse_partition_and_LOYO_correction.csv', index=False, mode='x', encoding='utf-8-sig')
+T2 = pd.DataFrame(rows2); T2.to_csv(os.path.join(OUT, 'D2_mse_partition_and_LOYO_correction.csv'), index=False, mode='x', encoding='utf-8-sig')
 
 # ---------- D3 ----------
 HIGH = [s for s in D.S16 if ELEV[s] >= 3000]; LOW = [s for s in D.S16 if ELEV[s] < 1500]
@@ -78,10 +80,10 @@ for s in D.S16:
     Rc = np.log((W @ Sc[:, 10]) / (W @ Sc[:, 9])); Rj = np.log((W @ Sj[:, 10]) / (W @ Sj[:, 9])); Dd = Rc - Rj; lnR[s] = Dd
     rows3.append(dict(station_uid=s, name=NAME[s], elev_m=ELEV[s], group='high' if s in HIGH else ('low' if s in LOW else 'mid'), obs_cold_mm_per_yr=Sc[:, 9].mean(), obs_JJAS_mm_per_yr=Sj[:, 9].mean(), n_years_cold_obs_lt20mm=int((Sc[:, 9] < 20).sum()),
                       ratio_cold=float(np.exp(Rc[0])), ratio_JJAS=float(np.exp(Rj[0])), D=float(Dd[0]), D_lo=pct(Dd[1:], 2.5), D_hi=pct(Dd[1:], 97.5)))
-T3 = pd.DataFrame(rows3); T3.to_csv(OUT + r'\D3_cold_vs_monsoon_by_station.csv', index=False, mode='x', encoding='utf-8-sig')
+T3 = pd.DataFrame(rows3); T3.to_csv(os.path.join(OUT, 'D3_cold_vs_monsoon_by_station.csv'), index=False, mode='x', encoding='utf-8-sig')
 mh = np.nanmedian(np.vstack([lnR[s] for s in HIGH]), 0); ml = np.nanmedian(np.vstack([lnR[s] for s in LOW]), 0); dl = mh - ml
 N3 = pd.DataFrame([dict(stat='median_D_high', value=mh[0], lo=pct(mh[1:], 2.5), hi=pct(mh[1:], 97.5)), dict(stat='median_D_low', value=ml[0], lo=pct(ml[1:], 2.5), hi=pct(ml[1:], 97.5)), dict(stat='contrast_high_minus_low', value=dl[0], lo=pct(dl[1:], 2.5), hi=pct(dl[1:], 97.5))])
-N3.to_csv(OUT + r'\D3_contrast.csv', index=False, mode='x', encoding='utf-8-sig')
+N3.to_csv(os.path.join(OUT, 'D3_contrast.csv'), index=False, mode='x', encoding='utf-8-sig')
 
 # ---------- D4 ----------
 nm = {NAME[s]: s for s in D.S16}; PAIRS = [('Kali Gandaki', 'Tatopani (Ratopani)', 'Dhakarjhong', 'primary'), ('Marsyangdi', 'Sikles', 'Manang Bhot', 'primary'), ('Budhi Gandaki', 'Gharedhunga', 'Larke Samdo', 'primary'), ('Trishuli-Tsum', 'Nuwakot', 'Chhekampar', 'secondary')]
@@ -104,8 +106,8 @@ for valley, w, l, conf in PAIRS:
     rows4.append(dict(valley=valley, windward=w, leeward=l, confidence=conf, n_common_years=int(both.sum()), obs_windward_mm=mean(Aw, 1)[0], obs_leeward_mm=mean(Al, 1)[0], chirps_windward_mm=mean(Aw, 2)[0], chirps_leeward_mm=mean(Al, 2)[0],
                       ratio_obs=float(np.exp(ro[0])), ratio_obs_lo=float(np.exp(pct(ro[1:], 2.5))), ratio_obs_hi=float(np.exp(pct(ro[1:], 97.5))), ratio_chirps=float(np.exp(rp[0])), ratio_chirps_lo=float(np.exp(pct(rp[1:], 2.5))), ratio_chirps_hi=float(np.exp(pct(rp[1:], 97.5))),
                       smoothing_index=float(si[0]), smoothing_lo=pct(si[1:], 2.5), smoothing_hi=pct(si[1:], 97.5), chirps_profile_mm=json.dumps([round(v) for v in prof])))
-T4 = pd.DataFrame(rows4); T4.to_csv(OUT + r'\D4_windward_leeward_pairs.csv', index=False, mode='x', encoding='utf-8-sig')
-json.dump(dict(script='r25_error_diagnosis.py', protocol='08_Error_Diagnosis_Protocol_D1-D4.md', B=B, seed=20261215, stations=D.S16, high=HIGH, low=LOW), open(OUT + r'\run_record.json', 'x'), indent=1)
+T4 = pd.DataFrame(rows4); T4.to_csv(os.path.join(OUT, 'D4_windward_leeward_pairs.csv'), index=False, mode='x', encoding='utf-8-sig')
+json.dump(dict(script='r25_error_diagnosis.py', analysis='D1-D4 error diagnosis', B=B, seed=20261215, stations=D.S16, high=HIGH, low=LOW), open(os.path.join(OUT, 'run_record.json'), 'x'), indent=1)
 pd.set_option('display.width', 250); pd.set_option('display.max_columns', 40)
 print(N1[N1.threshold_mm == 1.0].round(3).to_string()); print(N1[(N1.threshold_mm == 2.0) & (N1.season == 'all')].round(3).to_string())
 print(T1[(T1.threshold_mm == 1.0) & (T1.season == 'all')][['name', 'elev_m', 'lnR', 'lnFR', 'lnIR', 'lnTR', 'lnIR_hit']].round(2).to_string())

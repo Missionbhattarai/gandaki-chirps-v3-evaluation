@@ -1,0 +1,16 @@
+{
+ "script": "r42_lag_daily_r_fix.py",
+ "summary": {
+  "n_gauges": 64,
+  "r_rnl_lag0": 0.4370745181356651,
+  "r_rnl_lag-1": 0.46682357370182576,
+  "r_sat_lag0": 0.3552467304464282,
+  "r_sat_lag-1": 0.5092973397926664,
+  "rnl_lagm1_minus_lag0_median": 0.014166481882808307,
+  "rnl_n_improve": 43,
+  "sat_lagm1_minus_lag0_median": 0.1438567929165259,
+  "sat_n_improve": 56,
+  "sat_lagm1_minus_rnl_lag0_median": 0.06596312623327882,
+  "n_sat_lagm1_gt_rnl_lag0": 48
+ }
+}

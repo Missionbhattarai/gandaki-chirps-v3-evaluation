@@ -1,4 +1,6 @@
-"""R34: protocol 10 amendment A5 (post-hoc, fixed before data were obtained).
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
+"""Post-hoc comparison of rnl vs sat disaggregation and undercatch adjustment (fixed before obtaining data).
  (1) CHIRPS v3 rnl (ERA5-fraction) vs sat (IMERG-Late-fraction) daily disaggregation at the 64 gauges, 2011-2022: pentad identity, D1 frequency/intensity,
      amount-matched pentad wet days and max-day share, daily r at lag 0/-1.
  (2) Legates-Willmott undercatch factors (CHC diagnostics, 0.5 deg monthly): gauges multiplied by the factor of their cell and month; gradient-compression
@@ -11,7 +13,7 @@ import numpy as np, pandas as pd
 from PIL import Image
 import precip_data as D, eval_lib as L
 OUT = os.path.abspath(sys.argv[1]); os.makedirs(OUT, exist_ok=False)
-RAW = D.P + r'\01_Raw_Data\06_Public_Acquired'
+RAW = os.path.join(D.P, '01_Raw_Data', '06_Public_Acquired')
 YEARS = np.arange(D.Y0, D.Y1 + 1); NY = len(YEARS); B = 2000; rng = np.random.default_rng(20261222)
 W = np.vstack([np.ones(NY)] + [np.bincount(rng.integers(0, NY, NY), minlength=NY) for _ in range(B)])
 pct = lambda v, q: float(np.percentile(v[np.isfinite(v)], q))
@@ -19,7 +21,7 @@ ST = D.S16; LEE = {s for s in ST if D.sm.loc[s, 'district'] in ('Mustang', 'Mana
 # ---- sat cube
 arr, dd = [], []
 for y in YEARS:
-    z = np.load(RAW + rf'\CHIRPS_v3_daily\sat\chirps_v3_sat_{y}_basinbox.npz'); arr.append(z['precip_mm_day'].astype(np.float64)); dd += list(pd.to_datetime(z['dates']))
+    z = np.load(os.path.join(RAW, 'CHIRPS_v3_daily', 'sat', f'chirps_v3_sat_{y}_basinbox.npz')); arr.append(z['precip_mm_day'].astype(np.float64)); dd += list(pd.to_datetime(z['dates']))
 SAT = np.concatenate(arr); SIDX = pd.DatetimeIndex(dd)
 RNL = D.CUBE[(D.IDX.year >= D.Y0) & (D.IDX.year <= D.Y1)]; RIDX = D.IDX[(D.IDX.year >= D.Y0) & (D.IDX.year <= D.Y1)]
 assert (SIDX == RIDX).all() and SAT.shape == RNL.shape
@@ -36,7 +38,7 @@ idr = []
 for s in ST:
     a, b = series(RNL, s).groupby(PK).sum(), series(SAT, s).groupby(PK).sum(); d = (a - b).abs()
     idr.append(dict(station_uid=s, max_abs_pentad_diff_mm=float(d.max()), n_pentads_diff_gt_0p1=int((d > 0.1).sum()), n_pentads=len(d)))
-ID = pd.DataFrame(idr); ID.to_csv(OUT + r'\A5_pentad_identity_rnl_vs_sat.csv', index=False, mode='x', encoding='utf-8-sig')
+ID = pd.DataFrame(idr); ID.to_csv(os.path.join(OUT, 'A5_pentad_identity_rnl_vs_sat.csv'), index=False, mode='x', encoding='utf-8-sig')
 
 
 # ---- (1b) D1 for both products (year sufficient statistics as r25)
@@ -61,14 +63,14 @@ for thr in (1.0, 2.0):
         fr_r, ir_r = comps(W @ ystats(o, pr, thr)); fr_s, ir_s = comps(W @ ystats(o, ps, thr))
         acc['rnl_FR'].append(fr_r); acc['sat_FR'].append(fr_s); acc['rnl_IR'].append(ir_r); acc['sat_IR'].append(ir_s)
         rows.append(dict(threshold_mm=thr, station_uid=s, name=D.sm.loc[s, 'name'], leeward=s in LEE, FR_rnl=float(np.exp(fr_r[0])), FR_sat=float(np.exp(fr_s[0])), IR_rnl=float(np.exp(ir_r[0])), IR_sat=float(np.exp(ir_s[0])),
-                         r_rnl=L.pearson(o, pr), r_sat=L.pearson(o, ps), r_sat_lag1=L.pearson(o, series(SAT, s, lag=-1).reindex(df.index)), r_rnl_lag1=L.pearson(o, series(RNL, s, lag=-1).reindex(df.index))))
+                         r_rnl=L.pearson(o, pr), r_sat=L.pearson(o, ps), r_sat_lag1=L.pearson(o, series(SAT, s, lag=-1).reindex(df.index)), r_rnl_lag1=L.pearson(o, series(RNL, s, lag=-1).reindex(df.index))))  # note: see r42_lag_daily_r_fix.py for NaN-safe lag -1 daily r
     A = {k: np.vstack(v) for k, v in acc.items()}
     for k in ('FR', 'IR'):
         mr, ms = np.nanmedian(A['rnl_' + k], 0), np.nanmedian(A['sat_' + k], 0); dlt = np.nanmedian(A['sat_' + k] - A['rnl_' + k], 0)
         net.append(dict(threshold_mm=thr, component=k, median_rnl=float(np.exp(mr[0])), rnl_lo=float(np.exp(pct(mr[1:], 2.5))), rnl_hi=float(np.exp(pct(mr[1:], 97.5))), median_sat=float(np.exp(ms[0])), sat_lo=float(np.exp(pct(ms[1:], 2.5))), sat_hi=float(np.exp(pct(ms[1:], 97.5))),
                         median_paired_ln_diff_sat_minus_rnl=float(dlt[0]), diff_lo=pct(dlt[1:], 2.5), diff_hi=pct(dlt[1:], 97.5), n_stations_sat_closer_to_1=int((np.abs(A['sat_' + k][:, 0]) < np.abs(A['rnl_' + k][:, 0])).sum())))
-T1 = pd.DataFrame(rows); T1.to_csv(OUT + r'\A5_D1_rnl_vs_sat_by_station.csv', index=False, mode='x', encoding='utf-8-sig')
-N1 = pd.DataFrame(net); N1.to_csv(OUT + r'\A5_D1_rnl_vs_sat_network.csv', index=False, mode='x', encoding='utf-8-sig')
+T1 = pd.DataFrame(rows); T1.to_csv(os.path.join(OUT, 'A5_D1_rnl_vs_sat_by_station.csv'), index=False, mode='x', encoding='utf-8-sig')
+N1 = pd.DataFrame(net); N1.to_csv(os.path.join(OUT, 'A5_D1_rnl_vs_sat_network.csv'), index=False, mode='x', encoding='utf-8-sig')
 # ---- (1c) amount-matched pentads, both products
 mrow = []
 for s in ST:
@@ -82,10 +84,10 @@ for s in ST:
             if to >= 5 and tp >= 5 and 0.8 <= tp / to <= 1.25:
                 mrow.append(dict(station_uid=s, product=prod, wet_obs=int((d.obs >= 1).sum()), wet_prod=int((d[col] >= 1).sum()), maxshare_obs=d.obs.max() / to, maxshare_prod=d[col].max() / tp))
 M = pd.DataFrame(mrow); MS = M.groupby(['product', 'station_uid']).mean(numeric_only=True).groupby('product').median()
-MS.to_csv(OUT + r'\A5_amount_matched_pentads_summary.csv', mode='x', encoding='utf-8-sig')
+MS.to_csv(os.path.join(OUT, 'A5_amount_matched_pentads_summary.csv'), mode='x', encoding='utf-8-sig')
 # ---- (2) undercatch
-LW = D.P + r'\01_Raw_Data\06_Public_Acquired\CHIRPS_v3_undercatch'
-F = {m: np.array(Image.open(LW + rf'\legates_corrfactor_0.5Deg.90N90S.{m:02d}.tif'), dtype=np.float64) for m in range(1, 13)}
+LW = os.path.join(D.P, '01_Raw_Data', '06_Public_Acquired', 'CHIRPS_v3_undercatch')
+F = {m: np.array(Image.open(os.path.join(LW, f'legates_corrfactor_0.5Deg.90N90S.{m:02d}.tif')), dtype=np.float64) for m in range(1, 13)}
 assert all(f.shape == (360, 720) for f in F.values())
 
 
@@ -112,14 +114,14 @@ for s in ST:
     m = Araw[s][:, 0] > 0
     ur.append(dict(station_uid=s, name=D.sm.loc[s, 'name'], leeward=s in LEE, lw_min=min(f.values()), lw_max=max(f.values()), lw_annual_weighted=Aadj[s][m, 1].sum() / Araw[s][m, 1].sum(),
                    ratio_raw=Araw[s][m, 2].sum() / Araw[s][m, 1].sum(), ratio_lw_adjusted=Aadj[s][m, 2].sum() / Aadj[s][m, 1].sum(), ratio_sat=Asat[s][m, 2].sum() / Asat[s][m, 1].sum()))
-U = pd.DataFrame(ur); U.to_csv(OUT + r'\A5_undercatch_by_station.csv', index=False, mode='x', encoding='utf-8-sig')
+U = pd.DataFrame(ur); U.to_csv(os.path.join(OUT, 'A5_undercatch_by_station.csv'), index=False, mode='x', encoding='utf-8-sig')
 srows = []
 for name, A in (('raw_gauges_rnl', Araw), ('LW_adjusted_gauges_rnl', Aadj), ('raw_gauges_sat', Asat)):
     b, lo, hi, d = slope_ci([A[s] for s in ST]); lee = np.array([s in LEE for s in ST])
     ml, mw = np.median(d[:, lee], 1), np.median(d[:, ~lee], 1)
     srows.append(dict(variant=name, slope=b, ci_lo=lo, ci_hi=hi, leeward_median_ratio=float(np.exp(ml[0])), lee_lo=float(np.exp(pct(ml[1:], 2.5))), lee_hi=float(np.exp(pct(ml[1:], 97.5))),
                       windward_median_ratio=float(np.exp(mw[0])), wind_lo=float(np.exp(pct(mw[1:], 2.5))), wind_hi=float(np.exp(pct(mw[1:], 97.5)))))
-# (3) added after draft review (post-hoc): (a) regression-dilution correction of the raw slope for year-sampling noise in ln(mean gauge annual);
+# (3) post hoc: (a) regression-dilution correction of the raw slope for year-sampling noise in ln(mean gauge annual);
 #     (b) slope excluding the 4 gauges within 25 km of the CHC 'KATMANDU' entry present in 2011-2024 used-station lists (r39).
 nz, lm = [], []
 for s in ST:
@@ -128,8 +130,8 @@ lam = 1 - np.mean(nz) / np.var(lm, ddof=1); b0 = srows[0]['slope']
 srows.append(dict(variant='raw_gauges_rnl_dilution_corrected', slope=b0 / lam, ci_lo=np.nan, ci_hi=np.nan, reliability_lambda=lam))
 KTM = {s for s in ST if D.sm.loc[s, 'index_raw'] in ('904', '1004', '1007', '1038')}; assert len(KTM) == 4, KTM
 ST4 = [s for s in ST if s not in KTM]; b, lo, hi, _ = slope_ci([Araw[s] for s in ST4]); srows.append(dict(variant='raw_gauges_rnl_excl_4_near_CHC_KATMANDU', slope=b, ci_lo=lo, ci_hi=hi))
-S2 = pd.DataFrame(srows); S2.to_csv(OUT + r'\A5_slope_and_setting_ratios.csv', index=False, mode='x', encoding='utf-8-sig')
-json.dump(dict(script='r34_sat_vs_rnl_and_undercatch.py', amendment='A5 (post-hoc)', B=B, seed=20261222), open(OUT + r'\run_record.json', 'x'), indent=1)
+S2 = pd.DataFrame(srows); S2.to_csv(os.path.join(OUT, 'A5_slope_and_setting_ratios.csv'), index=False, mode='x', encoding='utf-8-sig')
+json.dump(dict(script='r34_sat_vs_rnl_and_undercatch.py', status='post-hoc sensitivity check (sat vs rnl, undercatch)', B=B, seed=20261222), open(os.path.join(OUT, 'run_record.json'), 'x'), indent=1)
 pd.set_option('display.width', 250)
 print('pentad identity: max diff', ID.max_abs_pentad_diff_mm.max(), 'n pentads >0.1 mm', ID.n_pentads_diff_gt_0p1.sum(), 'of', ID.n_pentads.sum())
 print(N1.round(3).to_string()); print(MS.round(3).to_string())

@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
 """R57: parts (a) and (e) of r40 rerun with 50,000 instead of 2,000 bootstrap resamples (all else unchanged, same seed).
 Reason: with 10 trans-Himalayan gauges the resampled median takes few distinct values and 2,000 draws did not fix the upper 97.5 percentile
 (1.79 in r40; 1.94 in repeated runs with 60,000 draws). Replaces the r40 intervals in the paper. Usage: python -I r29_run_expanded.py r57_bootstrap_more_resamples.py <new_output_folder>"""
@@ -60,7 +62,7 @@ for nm, msk in SUBS.items():
         a = np.array([f[key] for f in yb if key in f]); b = np.array([f[key] for f in sb])
         rows.append(dict(subset=nm, n=int(msk.sum()), estimator=key, point=pt[key], year_lo=pct(a, 2.5) if len(a) else np.nan, year_hi=pct(a, 97.5) if len(a) else np.nan, station_lo=pct(b, 2.5), station_hi=pct(b, 97.5)))
     rows.append(dict(subset=nm, n=int(msk.sum()), estimator='reliability_x', point=pt['reliability_x']))
-F = pd.DataFrame(rows); F.to_csv(OUT + r'\a_gradient_estimators.csv', index=False, mode='x', encoding='utf-8-sig')
+F = pd.DataFrame(rows); F.to_csv(os.path.join(OUT, 'a_gradient_estimators.csv'), index=False, mode='x', encoding='utf-8-sig')
 # leeward excess relative to windward RMA line
 def lee_excess(lo, lc, idx=None):
     w = ~LEE if idx is None else (~LEE[idx]); l = LEE if idx is None else LEE[idx]; x, y = (lo, lc) if idx is None else (lo[idx], lc[idx])
@@ -74,6 +76,6 @@ def medr(idx, m): v = rat[idx][m[idx]]; return np.exp(np.median(v)) if len(v) el
 for lab, m in (('leeward', LEE), ('windward', ~LEE), ('leeward_without_Lete', LEE & (names != 'Lete'))):
     b = [medr(idx, m) for idx in SB[1:]]; yb = [np.exp(np.median((lambda a: a[1] - a[0])(means(w))[m])) for w in WY[1:]]
     LX = pd.concat([LX, pd.DataFrame([dict(stat=f'{lab} median CHIRPS/gauge ratio (n={int(m.sum())})', point=np.exp(np.median(rat[m])), year_lo=pct(yb, 2.5), year_hi=pct(yb, 97.5), station_lo=pct(b, 2.5), station_hi=pct(b, 97.5))])])
-LX.to_csv(OUT + r'\a_leeward_excess_and_ratios.csv', index=False, mode='x', encoding='utf-8-sig')
-json.dump(dict(script='r57_bootstrap_more_resamples.py', status='numerical refinement of r40', B=B, seed=20261223), open(OUT + r'\run_record.json', 'x'), indent=1)
+LX.to_csv(os.path.join(OUT, 'a_leeward_excess_and_ratios.csv'), index=False, mode='x', encoding='utf-8-sig')
+json.dump(dict(script='r57_bootstrap_more_resamples.py', status='numerical refinement of r40', B=B, seed=20261223), open(os.path.join(OUT, 'run_record.json'), 'x'), indent=1)
 print(F.round(3).to_string()); print(LX.round(3).to_string())

@@ -1,5 +1,7 @@
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
 """R10: precipitation evaluation v2 (CHIRPS v3 rnl vs QC-screened DHM daily rainfall).
-PRIMARY = 16 IN_BASIN stations; SENSITIVITY = 17 stations (adds Tansen, NEAR_BOUNDARY). Protocol v1.0 + post-hoc amendment A1 (deseasonalised metrics; NOT pre-specified).
+PRIMARY = 16 IN_BASIN stations; SENSITIVITY = 17 stations (adds Tansen, NEAR_BOUNDARY). Includes post-hoc deseasonalised metrics (added after initial specification).
 Sections: core metrics (all variants), categorical, summaries by station set, anomaly documentation + independent re-implementation, annual n-years, leave-one-station-out, cell-edge sensitivity,
 QC-flag influence (masked vs unmasked preserved), elevation descriptive associations with confounding, gauge-support tables. Bootstrap is in r10b. All inputs read-only; new folder only.
 Usage: python -I r10_precip_eval_v2.py <new_output_folder>"""
@@ -77,7 +79,7 @@ for vn, kw in VARIANTS.items():
         if df is None or len(df) < 200: continue
         if vn.startswith('primary'): DF[s] = df
         rows += station_rows(s, df, vn); cats += cat_rows(s, df, vn)
-R = pd.DataFrame(rows); C = pd.DataFrame(cats); R.to_csv(OUT + r'\station_metrics_long.csv', index=False, mode='x', encoding='utf-8-sig'); C.to_csv(OUT + r'\categorical_long.csv', index=False, mode='x', encoding='utf-8-sig')
+R = pd.DataFrame(rows); C = pd.DataFrame(cats); R.to_csv(os.path.join(OUT, 'station_metrics_long.csv'), index=False, mode='x', encoding='utf-8-sig'); C.to_csv(os.path.join(OUT, 'categorical_long.csv'), index=False, mode='x', encoding='utf-8-sig')
 
 # ---- summaries by station set
 def wide(Rv):
@@ -96,17 +98,17 @@ for vn in VARIANTS:
         sub = W.loc[[s for s in st if s in W.index]]
         for c in sub.columns:
             v = sub[c].dropna(); sumrows.append(dict(variant=vn, station_set=setname, metric=c, n_stations=len(v), median=v.median() if len(v) else np.nan, q25=v.quantile(.25) if len(v) else np.nan, q75=v.quantile(.75) if len(v) else np.nan, min=v.min() if len(v) else np.nan, max=v.max() if len(v) else np.nan))
-pd.DataFrame(sumrows).to_csv(OUT + r'\summary_by_station_set.csv', index=False, mode='x', encoding='utf-8-sig')
+pd.DataFrame(sumrows).to_csv(os.path.join(OUT, 'summary_by_station_set.csv'), index=False, mode='x', encoding='utf-8-sig')
 CS = []
 for vn in VARIANTS:
     for setname, st in (('PRIMARY_16_in_basin', D.S16), ('SENSITIVITY_17_with_Tansen', D.S17)):
         sub = C[(C.variant == vn) & C.station_uid.isin(st)]
         for (sea, thr), g in sub.groupby(['season', 'threshold']):
             CS.append(dict(variant=vn, station_set=setname, season=sea, threshold=thr, n_stations=len(g), **{f'median_{k}': g[k].median() for k in ('POD', 'FAR', 'CSI', 'FBI', 'HSS', 'SEDI')}, n_station_SEDI_defined=int(g.SEDI.notna().sum())))
-pd.DataFrame(CS).to_csv(OUT + r'\categorical_summary_by_station_set.csv', index=False, mode='x', encoding='utf-8-sig')
-W0 = wide(R[R.variant == 'primary_lag0_cell_flagsmasked']); W0.to_csv(OUT + r'\primary_station_wide_metrics.csv', encoding='utf-8-sig', mode='x')
+pd.DataFrame(CS).to_csv(os.path.join(OUT, 'categorical_summary_by_station_set.csv'), index=False, mode='x', encoding='utf-8-sig')
+W0 = wide(R[R.variant == 'primary_lag0_cell_flagsmasked']); W0.to_csv(os.path.join(OUT, 'primary_station_wide_metrics.csv'), encoding='utf-8-sig', mode='x')
 
-# ---- anomaly documentation + independent re-implementation (task 2)
+# ---- anomaly documentation + independent re-implementation
 doc = []; clim = []
 for s in D.S17:
     df = DF[s]; y, m, mo, mp = L.monthly_valid_table(df.index.values, df.obs.values, df.pr.values)
@@ -116,15 +118,15 @@ for s in D.S17:
     doc.append(dict(station_uid=s, name=NAME(s), n_months_in_period=len(allm), n_months_included=len(t), n_months_excluded_missing=len(excl), min_months_per_calendar_month=int(t.groupby('m').size().min()), max_months_per_calendar_month=int(t.groupby('m').size().max()),
                     pooled_monthly_r=L.pearson(mo, mp), anom_r_lib_in_sample=L.anomaly_r(y, m, mo, mp), anom_r_independent_pandas=r_ind, abs_diff=abs(L.anomaly_r(y, m, mo, mp) - r_ind), anom_r_lib_loyo=L.anomaly_r(y, m, mo, mp, 'loyo'), anom_r_indep_loyo=r_ind_l, abs_diff_loyo=abs(L.anomaly_r(y, m, mo, mp, 'loyo') - r_ind_l), excluded_months=';'.join(excl)))
     for mm_, g in t.groupby('m'): clim.append(dict(station_uid=s, name=NAME(s), calendar_month=mm_, n_years_included=len(g), baseline_obs_mm=g.o.mean(), baseline_product_mm=g.p.mean()))
-pd.DataFrame(doc).to_csv(OUT + r'\anomaly_method_verification.csv', index=False, mode='x', encoding='utf-8-sig'); pd.DataFrame(clim).to_csv(OUT + r'\anomaly_baselines_by_station_month.csv', index=False, mode='x', encoding='utf-8-sig')
+pd.DataFrame(doc).to_csv(os.path.join(OUT, 'anomaly_method_verification.csv'), index=False, mode='x', encoding='utf-8-sig'); pd.DataFrame(clim).to_csv(os.path.join(OUT, 'anomaly_baselines_by_station_month.csv'), index=False, mode='x', encoding='utf-8-sig')
 
-# ---- annual: n complete years per station (task 8)
+# ---- annual: n complete years per station
 ann = []
 for s in D.S17:
     df = DF[s]; ya, ao, ap = L.annual_table(df.index.values, df.obs.values, df.pr.values)
     ann.append(dict(station_uid=s, name=NAME(s), in_primary16=s in D.S16, n_complete_years=len(ya), years=';'.join(map(str, ya)), obs_annual_mean_mm=ao.mean() if len(ya) else np.nan, prod_annual_mean_mm=ap.mean() if len(ya) else np.nan, annual_rel_bias_pct=L.rel_bias(ao, ap) if len(ya) else np.nan,
                     annual_r=L.pearson(ao, ap) if len(ya) >= 5 else np.nan, annual_rho=spearmanr(ao, ap)[0] if len(ya) >= 5 else np.nan, interpretation_flag='record too short (<~30 yr): annual r is NOT robust predictive skill' if len(ya) < 30 else ''))
-pd.DataFrame(ann).to_csv(OUT + r'\annual_by_station_n_years.csv', index=False, mode='x', encoding='utf-8-sig')
+pd.DataFrame(ann).to_csv(os.path.join(OUT, 'annual_by_station_n_years.csv'), index=False, mode='x', encoding='utf-8-sig')
 
 # ---- leave-one-station-out (primary 16)
 loso = []; Wp = W0.loc[D.S16]; mets = ['daily_r', 'daily_kge', 'daily_rel_bias_pct', '3day_r', 'monthly_rel_bias_pct', 'monthly_r', 'monthly_kge', 'monthly_anom_r', 'annual_rel_bias_pct', 'annual_r'] + [f'season_total_r_{x}' for x in ('DJF', 'MAM', 'JJAS', 'ON')]
@@ -132,8 +134,8 @@ for mt in mets:
     full = Wp[mt].median()
     for s in D.S16:
         rest = Wp.drop(index=s)[mt]; loso.append(dict(metric=mt, omitted=s, omitted_name=NAME(s), full_median=full, median_without=rest.median(), delta=rest.median() - full))
-LO = pd.DataFrame(loso); LO.to_csv(OUT + r'\loso_all.csv', index=False, mode='x', encoding='utf-8-sig')
-LS = LO.assign(a=LO.delta.abs()).sort_values('a', ascending=False).groupby('metric').head(1).drop(columns='a'); LS = LS.merge(LO.groupby('metric').delta.agg(max_delta='max', min_delta='min').reset_index(), on='metric'); LS.to_csv(OUT + r'\loso_most_influential_by_metric.csv', index=False, mode='x', encoding='utf-8-sig')
+LO = pd.DataFrame(loso); LO.to_csv(os.path.join(OUT, 'loso_all.csv'), index=False, mode='x', encoding='utf-8-sig')
+LS = LO.assign(a=LO.delta.abs()).sort_values('a', ascending=False).groupby('metric').head(1).drop(columns='a'); LS = LS.merge(LO.groupby('metric').delta.agg(max_delta='max', min_delta='min').reset_index(), on='metric'); LS.to_csv(os.path.join(OUT, 'loso_most_influential_by_metric.csv'), index=False, mode='x', encoding='utf-8-sig')
 bands = Wp.join(D.rep[['band_by_metadata_elev']]); bl = []
 for b, g in bands.groupby('band_by_metadata_elev'):
     for mt in ('monthly_rel_bias_pct', 'monthly_kge', 'monthly_anom_r'):
@@ -142,9 +144,9 @@ for b, g in bands.groupby('band_by_metadata_elev'):
             for s in g.index: row[f'median_without_{NAME(s)}'] = g.drop(index=s)[mt].median()
         else: row['note'] = 'fewer than 3 stations: band median is not stable; leave-one-out undefined'
         bl.append(row)
-pd.DataFrame(bl).to_csv(OUT + r'\loso_by_elevation_band.csv', index=False, mode='x', encoding='utf-8-sig')
+pd.DataFrame(bl).to_csv(os.path.join(OUT, 'loso_by_elevation_band.csv'), index=False, mode='x', encoding='utf-8-sig')
 
-# ---- cell-edge / neighbour-cell / datum-shift sensitivity (task 4)
+# ---- cell-edge / neighbour-cell / datum-shift sensitivity
 ce = []; shifts = []
 def quick(df):
     y, m, mo, mp = L.monthly_valid_table(df.index.values, df.obs.values, df.pr.values); k = L.kge_parts(mo, mp)
@@ -163,7 +165,7 @@ for s in D.S17:
         for b in (-1, 0, 1):
             if (a, b) != (0, 0) and D.cell_rc(s, a * dla, b * dlo) != (i0, j0): changed.append(f'{a:+d},{b:+d}')
     shifts.append(dict(station_uid=s, name=NAME(s), lat=D.sm.loc[s, 'lat'], lon=D.sm.loc[s, 'lon'], **e, shift_0p26km_changes_cell_in_n_of_8_directions=len(changed), directions_changing_cell=';'.join(changed)))
-CE = pd.DataFrame(ce); CE.to_csv(OUT + r'\cell_neighbour_sensitivity_long.csv', index=False, mode='x', encoding='utf-8-sig'); pd.DataFrame(shifts).to_csv(OUT + r'\cell_edge_distance_and_datum_shift.csv', index=False, mode='x', encoding='utf-8-sig')
+CE = pd.DataFrame(ce); CE.to_csv(os.path.join(OUT, 'cell_neighbour_sensitivity_long.csv'), index=False, mode='x', encoding='utf-8-sig'); pd.DataFrame(shifts).to_csv(os.path.join(OUT, 'cell_edge_distance_and_datum_shift.csv'), index=False, mode='x', encoding='utf-8-sig')
 cs = []
 for s, g in CE.groupby('station_uid'):
     nb = g[g.cell.str.startswith('dRow')]; own = g[g.cell == 'own'].iloc[0]; allc = pd.concat([nb, g[g.cell == 'own']])
@@ -171,16 +173,16 @@ for s, g in CE.groupby('station_uid'):
                    bias_range_3x3_cells=allc.monthly_rel_bias_pct.max() - allc.monthly_rel_bias_pct.min(), kge_range_3x3_cells=allc.monthly_kge.max() - allc.monthly_kge.min(), anom_r_range_3x3_cells=allc.monthly_anom_r.max() - allc.monthly_anom_r.min(),
                    best_kge_cell=allc.loc[allc.monthly_kge.idxmax(), 'cell'], own_cell_kge_rank_of_9=int((allc.monthly_kge > own.monthly_kge).sum() + 1),
                    bilinear_minus_own_bias=g[g.cell == 'bilinear'].monthly_rel_bias_pct.iloc[0] - own.monthly_rel_bias_pct, mean3_minus_own_bias=g[g.cell == 'mean3'].monthly_rel_bias_pct.iloc[0] - own.monthly_rel_bias_pct))
-CSm = pd.DataFrame(cs).merge(pd.DataFrame(shifts)[['station_uid', 'min_km_to_any_edge', 'shift_0p26km_changes_cell_in_n_of_8_directions']], on='station_uid'); CSm.to_csv(OUT + r'\cell_neighbour_sensitivity_summary.csv', index=False, mode='x', encoding='utf-8-sig')
+CSm = pd.DataFrame(cs).merge(pd.DataFrame(shifts)[['station_uid', 'min_km_to_any_edge', 'shift_0p26km_changes_cell_in_n_of_8_directions']], on='station_uid'); CSm.to_csv(os.path.join(OUT, 'cell_neighbour_sensitivity_summary.csv'), index=False, mode='x', encoding='utf-8-sig')
 
-# ---- QC-flag influence (task 5); no adjudication of flagged values
+# ---- QC-flag influence; no adjudication of flagged values
 fl = D.FLAGS[D.FLAGS.station_uid.isin(D.S17) & (D.FLAGS.date.dt.year >= D.Y0) & (D.FLAGS.date.dt.year <= D.Y1)].copy(); recs = []
 for _, r_ in fl.iterrows():
     s, d = r_.station_uid, r_.date; i, j = D.cell_rc(s); ci = D.IDX.get_loc(d); v = float(D.OBS[s].get(d, np.nan)); win = D.CUBE[ci, max(i - 1, 0):i + 2, max(j - 1, 0):j + 2]
     ms = D.OBS[s][(D.OBS[s].index.year == d.year) & (D.OBS[s].index.month == d.month)]; cm = D.CUBE[(D.IDX.year == d.year) & (D.IDX.month == d.month), i, j].sum()
     recs.append(dict(station_uid=s, name=NAME(s), date=d.date(), flag_code=r_.flag_code, dhm_value_mm=v, chirps_cell_same_day=D.CUBE[ci, i, j], chirps_cell_prev_day=D.CUBE[ci - 1, i, j], chirps_cell_next_day=D.CUBE[min(ci + 1, len(D.IDX) - 1), i, j], chirps_3x3_max_same_day=win.max(),
                      dhm_month_total_mm=ms.sum(), dhm_month_n_days=len(ms), flagged_share_of_dhm_month_total=v / ms.sum() if ms.sum() > 0 else np.nan, chirps_cell_month_total_mm=cm, dhm_month_total_without_flagged_mm=ms.sum() - v))
-pd.DataFrame(recs).sort_values(['station_uid', 'date']).to_csv(OUT + r'\qc_flagged_precip_days_context.csv', index=False, mode='x', encoding='utf-8-sig')
+pd.DataFrame(recs).sort_values(['station_uid', 'date']).to_csv(os.path.join(OUT, 'qc_flagged_precip_days_context.csv'), index=False, mode='x', encoding='utf-8-sig')
 qi = []
 for s in D.S17:
     row = dict(station_uid=s, name=NAME(s), in_primary16=s in D.S16, n_flagged_days_in_period=int(((fl.station_uid == s)).sum()))
@@ -189,11 +191,11 @@ for s in D.S17:
         row.update({f'{lab}__daily_n': g('daily', 'n'), f'{lab}__daily_obs_mean': g('daily', 'obs_mean'), f'{lab}__daily_r': g('daily', 'r'), f'{lab}__daily_rel_bias_pct': g('daily', 'rel_bias_pct'), f'{lab}__monthly_rel_bias_pct': g('monthly', 'rel_bias_pct'), f'{lab}__monthly_kge': g('monthly', 'kge'),
                     f'{lab}__annual_rel_bias_pct': g('annual', 'rel_bias_pct'), f'{lab}__rmse_daily': g('daily', 'rmse')})
     row['delta_monthly_rel_bias_unmasked_minus_masked'] = row['unmasked__monthly_rel_bias_pct'] - row['masked_all__monthly_rel_bias_pct']; row['delta_monthly_kge_unmasked_minus_masked'] = row['unmasked__monthly_kge'] - row['masked_all__monthly_kge']; qi.append(row)
-QI = pd.DataFrame(qi); QI.to_csv(OUT + r'\qc_influence_by_station.csv', index=False, mode='x', encoding='utf-8-sig')
+QI = pd.DataFrame(qi); QI.to_csv(os.path.join(OUT, 'qc_influence_by_station.csv'), index=False, mode='x', encoding='utf-8-sig')
 
-# ---- elevation descriptive associations with confounding (task 6)
+# ---- elevation descriptive associations with confounding
 E = W0.join(D.rep[['metadata_elev_m', 'band_by_metadata_elev', 'chirps_cell_mean_dem_elev_m', 'station_minus_cell_mean_elev_m', 'lat', 'lon', 'in_D9_catchments']]); E.insert(0, 'name', [NAME(s) for s in E.index]); E['in_primary16'] = [s in D.S16 for s in E.index]
-E.to_csv(OUT + r'\elevation_station_table.csv', encoding='utf-8-sig', mode='x')
+E.to_csv(os.path.join(OUT, 'elevation_station_table.csv'), encoding='utf-8-sig', mode='x')
 cor = []
 for setname, st in (('PRIMARY_16', D.S16), ('SENS_17', D.S17)):
     sub = E.loc[st]
@@ -201,26 +203,26 @@ for setname, st in (('PRIMARY_16', D.S16), ('SENS_17', D.S17)):
         for b in ('monthly_rel_bias_pct', 'monthly_kge', 'monthly_anom_r', 'daily_r', 'annual_rel_bias_pct', 'lat', 'lon', 'metadata_elev_m', 'station_minus_cell_mean_elev_m'):
             if a == b: continue
             v = sub[[a, b]].dropna(); cor.append(dict(station_set=setname, x=a, y=b, n=len(v), spearman_rho=spearmanr(v[a], v[b])[0] if len(v) >= 5 else np.nan))
-pd.DataFrame(cor).to_csv(OUT + r'\elevation_confounding_rank_correlations.csv', index=False, mode='x', encoding='utf-8-sig')
+pd.DataFrame(cor).to_csv(os.path.join(OUT, 'elevation_confounding_rank_correlations.csv'), index=False, mode='x', encoding='utf-8-sig')
 bt = []
 for b, g in E.loc[D.S16].groupby('band_by_metadata_elev'):
     bt.append(dict(band=b, n_stations=len(g), stations=';'.join(g.name), median_lat=g.lat.median(), median_lon=g.lon.median(), median_monthly_rel_bias_pct=g.monthly_rel_bias_pct.median(), min_bias=g.monthly_rel_bias_pct.min(), max_bias=g.monthly_rel_bias_pct.max(), median_monthly_kge=g.monthly_kge.median(), min_kge=g.monthly_kge.min(), median_anom_r=g.monthly_anom_r.median(), median_daily_r=g.daily_r.median(), note='descriptive only; band is confounded with geographic position (lat/lon/rain shadow) and station-cell elevation mismatch'))
-pd.DataFrame(bt).to_csv(OUT + r'\elevation_band_descriptive.csv', index=False, mode='x', encoding='utf-8-sig')
+pd.DataFrame(bt).to_csv(os.path.join(OUT, 'elevation_band_descriptive.csv'), index=False, mode='x', encoding='utf-8-sig')
 
-# ---- gauge support catchment x band (task 7)
-cb = pd.read_csv(D.PD + r'\catchment_climate_chirps_v3\catchment_elevation_band_areas_90m.csv'); BN = ['B1 <500', 'B2 500-<1000', 'B3 1000-<1500', 'B4 1500-<2000', 'B5 2000-<3000', 'B6 3000-<4000', 'B7 >=4000']
+# ---- gauge support catchment x band
+cb = pd.read_csv(os.path.join(D.PD, 'catchment_climate_chirps_v3', 'catchment_elevation_band_areas_90m.csv')); BN = ['B1 <500', 'B2 500-<1000', 'B3 1000-<1500', 'B4 1500-<2000', 'B5 2000-<3000', 'B6 3000-<4000', 'B7 >=4000']
 mem = {s: str(D.rep.loc[s, 'in_D9_catchments']).split(';') for s in D.S16}; stb = {s: D.rep.loc[s, 'band_by_metadata_elev'] for s in D.S16}; gs = []
 for _, r_ in cb.iterrows():
     cid = f"{r_['station']:g}"; tot = r_['dem_area_km2']
     for k, b in enumerate(BN):
         a = r_[f'area_km2_{b}']; names = [NAME(s) for s in D.S16 if cid in [f'{float(x):g}' if x.replace('.', '').isdigit() else x for x in mem[s]] and stb[s] == f'B{k + 1}']; n = len(names)
         gs.append(dict(catchment=cid, band=b, area_km2=a, pct_of_catchment=100 * a / tot, n_primary_rain_stations_inside_catchment_and_band=n, stations=';'.join(names), support='NO gauge in this catchment-band: catchment-scale value is extrapolation only' if n == 0 else ('single gauge: station-level validation only; not spatially representative' if n == 1 else 'two or more gauges: minimal spatial replication (still limited by cell-elevation mismatch)')))
-G = pd.DataFrame(gs); G.to_csv(OUT + r'\gauge_support_catchment_by_band.csv', index=False, mode='x', encoding='utf-8-sig')
+G = pd.DataFrame(gs); G.to_csv(os.path.join(OUT, 'gauge_support_catchment_by_band.csv'), index=False, mode='x', encoding='utf-8-sig')
 G.groupby('catchment').apply(lambda g: pd.Series(dict(pct_area_in_bands_with_no_gauge=g[g.n_primary_rain_stations_inside_catchment_and_band == 0].pct_of_catchment.sum(), pct_area_in_bands_with_one_gauge=g[g.n_primary_rain_stations_inside_catchment_and_band == 1].pct_of_catchment.sum(),
-                                                                         pct_area_in_bands_with_ge2_gauges=g[g.n_primary_rain_stations_inside_catchment_and_band >= 2].pct_of_catchment.sum(), n_primary_stations_in_catchment=len({n for x in g.stations for n in x.split(';') if n})))).reset_index().to_csv(OUT + r'\gauge_support_catchment_summary.csv', index=False, mode='x', encoding='utf-8-sig')
-pb = pd.read_csv(D.PD + r'\elevation_band_areas_full_dem\band_areas_full_dem.csv').iloc[:7]; pol = []
+                                                                         pct_area_in_bands_with_ge2_gauges=g[g.n_primary_rain_stations_inside_catchment_and_band >= 2].pct_of_catchment.sum(), n_primary_stations_in_catchment=len({n for x in g.stations for n in x.split(';') if n})))).reset_index().to_csv(os.path.join(OUT, 'gauge_support_catchment_summary.csv'), index=False, mode='x', encoding='utf-8-sig')
+pb = pd.read_csv(os.path.join(D.PD, 'elevation_band_areas_full_dem', 'band_areas_full_dem.csv')).iloc[:7]; pol = []
 for k, r_ in pb.iterrows():
     names = [NAME(s) for s in D.S16 if stb[s] == f'B{k + 1}']; pol.append(dict(band=r_['band'], polygon_area_km2=r_['area_km2_scaled_to_equal_area_polygon'], pct_of_polygon=r_['percent_of_polygon'], n_primary_rain_stations=len(names), stations=';'.join(names)))
-pd.DataFrame(pol).to_csv(OUT + r'\gauge_support_polygon_by_band.csv', index=False, mode='x', encoding='utf-8-sig')
-json.dump(dict(script='r10_precip_eval_v2.py', run_utc=datetime.datetime.utcnow().isoformat(), primary_stations=D.S16, sensitivity_adds=[s for s in D.S17 if s not in D.S16], period=[D.Y0, D.Y1], variants=VARIANTS, protocol='evaluation/01 v1.0 + A1 (post-hoc)', note='bootstrap in r10b'), open(OUT + r'\run_record.json', 'x'), indent=1, default=str)
+pd.DataFrame(pol).to_csv(os.path.join(OUT, 'gauge_support_polygon_by_band.csv'), index=False, mode='x', encoding='utf-8-sig')
+json.dump(dict(script='r10_precip_eval_v2.py', run_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(), primary_stations=D.S16, sensitivity_adds=[s for s in D.S17 if s not in D.S16], period=[D.Y0, D.Y1], variants=VARIANTS, status='core evaluation with post-hoc deseasonalised metrics', note='bootstrap in r10b'), open(os.path.join(OUT, 'run_record.json'), 'x'), indent=1, default=str)
 print('done', len(R), len(C))

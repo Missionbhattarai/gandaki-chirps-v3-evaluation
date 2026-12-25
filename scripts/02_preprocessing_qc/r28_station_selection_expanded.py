@@ -1,16 +1,19 @@
-"""R28: protocol 10 section 2 station selection. Parses the official DHM meteorological station list (PDF, read-only), joins it to the
-DHM 1980-2022 file inventory (r27), classifies basin membership with the phase-2a rule, checks listed elevation vs the 270 m DEM, applies the
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
+"""Expanded-network station selection. Parses the official DHM meteorological station list (PDF, read-only), joins it to the
+DHM 1980-2022 file inventory (r27), classifies basin membership with the shared polygon rule, checks listed elevation vs the 270 m DEM, applies the
 completeness rule (>= 8 of 12 complete years 2011-2022). No rainfall-vs-CHIRPS comparison here.
 Usage: python -I r28_station_selection_expanded.py <r27_folder> <new_output_folder>"""
-import os as _gr_os; GANDAKI_ROOT = _gr_os.environ.get('GANDAKI_ROOT', _gr_os.path.normpath(_gr_os.path.join(_gr_os.path.dirname(_gr_os.path.abspath(__file__)), '..', '..', 'data')))  # code-release edit: configurable project root
+import os
+GANDAKI_ROOT = os.environ.get('GANDAKI_ROOT', os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data')))
 import sys, os, re, math, json
 sys.dont_write_bytecode = True
-sys.path.insert(0, _gr_os.path.dirname(_gr_os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd, pymupdf
 from matplotlib.path import Path
 from p2a_common import read_basin_polygon, dist_to_boundary_km, haversine_m
 P = GANDAKI_ROOT
-PDF = P + r'\01_Raw_Data\06_Public_Acquired\DHM_met_station_list\Meteorological_station_list.pdf'
+PDF = os.path.join(P, '01_Raw_Data', '06_Public_Acquired', 'DHM_met_station_list', 'Meteorological_station_list.pdf')
 IN = os.path.abspath(sys.argv[1]); OUT = os.path.abspath(sys.argv[2]); os.makedirs(OUT, exist_ok=False)
 tok = [t.strip() for pg in pymupdf.open(PDF) for t in pg.get_text('text').splitlines() if t.strip()]
 isint = lambda s: re.fullmatch(r'\d+', s) is not None; isflt = lambda s: re.fullmatch(r'\d+\.\d+', s) is not None
@@ -31,13 +34,13 @@ while k < len(tok) - 1:
         sn_expect += 1; k = j; continue
     k += 1
 SL = pd.DataFrame(rows); print('parsed rows', len(SL), 'last SN', sn_expect - 1); assert len(SL) > 500
-SL.to_csv(OUT + r'\dhm_official_met_station_list_parsed.csv', index=False, mode='x', encoding='utf-8-sig')
+SL.to_csv(os.path.join(OUT, 'dhm_official_met_station_list_parsed.csv'), index=False, mode='x', encoding='utf-8-sig')
 dup = SL[SL.index_number.duplicated(keep=False)]
-inv = pd.read_csv(IN + r'\dhm_1980_2022_station_inventory.csv', dtype={'index_number': str}); inv['index_number'] = inv.index_number.str.lstrip('0')
+inv = pd.read_csv(os.path.join(IN, 'dhm_1980_2022_station_inventory.csv'), dtype={'index_number': str}); inv['index_number'] = inv.index_number.str.lstrip('0')
 SLu = SL.drop_duplicates('index_number', keep='first')
 J = inv.merge(SLu, on='index_number', how='left')
 pts, _ = read_basin_polygon(); poly = Path(pts)
-g = np.load(P + r'\04_Processed_Data\d9_topology_verification\run_270m_fifo\grid_products.npz'); E, LO, LA = g['elev_m'], g['lon_c'], g['lat_c']
+g = np.load(os.path.join(P, '04_Processed_Data', 'd9_topology_verification', 'run_270m_fifo', 'grid_products.npz')); E, LO, LA = g['elev_m'], g['lon_c'], g['lat_c']
 
 
 def dem(lon, lat):
@@ -53,16 +56,16 @@ for _, r in J.iterrows():
 J['basin_class'] = cls; J['signed_dist_to_edge_km'] = dist; J['dem270_elev_m'] = dm; J['list_minus_dem_m'] = J.list_elev_m - J.dem270_elev_m
 J['coords_rounded'] = [(abs(a * 60 - round(a * 60)) < 1e-6 and abs(b * 60 - round(b * 60)) < 1e-6) if np.isfinite(a) else np.nan for a, b in zip(J.list_lon, J.list_lat)]
 # compare with the earlier station master (DHM workbook coordinates)
-sm = pd.read_csv(P + r'\04_Processed_Data\phase2a\station_master.csv'); sm['index_number'] = sm.index_numeric.astype(int).astype(str)
+sm = pd.read_csv(os.path.join(P, '04_Processed_Data', 'phase2a', 'station_master.csv')); sm['index_number'] = sm.index_numeric.astype(int).astype(str)
 sm = sm[sm.rainfall_column_has_data.astype(str) == 'True']   # only the master rows that carry rainfall (resolves shared index numbers)
 assert sm.index_number.is_unique
 smf = sm[['index_number', 'station_uid', 'lat', 'lon', 'elevation_m']].rename(columns={'lat': 'master_lat', 'lon': 'master_lon', 'elevation_m': 'master_elev_m'})
 J = J.merge(smf, on='index_number', how='left'); J = J.rename(columns={'master_lat': 'lat', 'master_lon': 'lon'})
 J['master_vs_list_km'] = [haversine_m(a, b, c, d) / 1000 if np.isfinite(a) and np.isfinite(c) else np.nan for a, b, c, d in zip(J.lat, J.lon, J.list_lat, J.list_lon)]
-J['dem_mismatch_gt300m'] = J.list_minus_dem_m.abs() > 300   # protocol 10 amendment A1 (pre-results): flag, sensitivity excludes
+J['dem_mismatch_gt300m'] = J.list_minus_dem_m.abs() > 300   # pre-results flag: excluded in elevation-mismatch sensitivity run
 J['selected_primary'] =(J.basin_class == 'IN_BASIN') & (J.complete_years_2011_2022 >= 8)
 J['selected_sensitivity_near_boundary'] = (J.basin_class == 'NEAR_BOUNDARY') & (J.complete_years_2011_2022 >= 8)
-J.to_csv(OUT + r'\station_selection_all271.csv', index=False, mode='x', encoding='utf-8-sig')
+J.to_csv(os.path.join(OUT, 'station_selection_all271.csv'), index=False, mode='x', encoding='utf-8-sig')
 show = ['index_number', 'name', 'list_district', 'list_elev_m', 'dem270_elev_m', 'basin_class', 'signed_dist_to_edge_km', 'complete_years_2011_2022', 'complete_years_1981_2010', 'coords_rounded', 'master_vs_list_km', 'status_remarks']
 pd.set_option('display.width', 260); pd.set_option('display.max_columns', 30); pd.set_option('display.max_colwidth', 28)
 print('parsed list rows', len(SL), 'dup index in list', dup.index_number.tolist())
@@ -74,4 +77,4 @@ print(J[J.master_vs_list_km > 0.5][['index_number', 'name', 'master_vs_list_km',
 req = J[(J.basin_class.isin(['IN_BASIN', 'NEAR_BOUNDARY'])) & ((J.complete_years_2011_2022 >= 8) | (J.complete_years_1981_2010 >= 20))].copy()
 req['role'] = np.where(req.selected_primary, 'primary (in basin)', np.where(req.selected_sensitivity_near_boundary, 'sensitivity (near boundary)', 'long-record only (2011-2022 incomplete)'))
 req = req.sort_values(['role', 'list_district', 'index_number'])[['role', 'index_number', 'name', 'list_district', 'list_lat', 'list_lon', 'list_elev_m', 'complete_years_1981_2010', 'complete_years_2011_2022', 'status_remarks', 'dem_mismatch_gt300m']]
-req.to_csv(OUT + r'\station_list_for_DHM_request_2023_2025.csv', index=False, mode='x', encoding='utf-8-sig'); print(req.role.value_counts().to_dict())
+req.to_csv(os.path.join(OUT, 'station_list_for_DHM_request_2023_2025.csv'), index=False, mode='x', encoding='utf-8-sig'); print(req.role.value_counts().to_dict())

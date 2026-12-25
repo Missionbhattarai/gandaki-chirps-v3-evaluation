@@ -1,0 +1,12 @@
+{
+ "script": "r33_pentad_and_cell_checks.py",
+ "B": 2000,
+ "seed": 20261221,
+ "break_excluded": [
+  "627",
+  "811",
+  "813",
+  "829"
+ ],
+ "status": "post-hoc sensitivity check (pentad, cell, break)"
+}

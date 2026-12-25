@@ -1,10 +1,13 @@
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
 """CHIRPS v3.0 daily (final) basin-window acquisition by HTTP range requests. Public data, no credentials.
 Only the basin box is read from each global GeoTIFF (7200 x 2400, float32, LZW, one row per strip); the global files are NOT downloaded
-(except one file in --selftest, for validation). Outputs are new files only (exclusive-create). A year is written only when complete,
+(except one file in selftest mode, for validation). Outputs are new files only (exclusive-create). A year is written only when complete,
 so an interrupted run is simply repeated; finished years are skipped (no duplicates).
-Usage:  python -I acq_chirps_v3.py selftest <scratch_dir>
+Usage:  python -I acq_chirps_v3.py selftest <tmp_dir>
         python -I acq_chirps_v3.py run <prod: rnl|sat> <first_year> <last_year>"""
-import os as _gr_os; GANDAKI_ROOT = _gr_os.environ.get('GANDAKI_ROOT', _gr_os.path.normpath(_gr_os.path.join(_gr_os.path.dirname(_gr_os.path.abspath(__file__)), '..', '..', 'data')))  # code-release edit: configurable project root
+import os
+GANDAKI_ROOT = os.environ.get('GANDAKI_ROOT', os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data')))
 import sys, os, io, struct, hashlib, json, time, datetime, csv
 sys.dont_write_bytecode = True
 import urllib.request, urllib.error
@@ -13,10 +16,10 @@ from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = GANDAKI_ROOT
-DEST = ROOT + r'\01_Raw_Data\06_Public_Acquired\CHIRPS_v3_daily'
+DEST = os.path.join(ROOT, '01_Raw_Data', '06_Public_Acquired', 'CHIRPS_v3_daily')
 BASE = 'https://data.chc.ucsb.edu/products/CHIRPS/v3.0/daily/final/{prod}/{y}/chirps-v3.0.{prod}.{y}.{m:02d}.{d:02d}.tif'
-UA = 'research-data-client/1.0 (academic, non-commercial)'
-# basin box (plan section 2): 82.75-85.95 E, 27.20-29.45 N on the 0.05-degree grid (top-left origin -180, 60)
+UA = 'gandaki-chirps-v3-evaluation/1.0 (academic research)'
+# basin bounding box: 82.75-85.95 E, 27.20-29.45 N on the 0.05-degree grid (top-left origin -180, 60)
 R0, R1, C0, C1 = 611, 656, 5255, 5319        # rows [611,656) = 45, cols [5255,5319) = 64
 NR, NC = R1 - R0, C1 - C0
 LAT = 60 - (np.arange(R0, R1) + 0.5) * 0.05
@@ -26,7 +29,7 @@ THREADS = 5      # 12 threads triggered HTTP 429 from the server; reduced
 
 import threading
 _lock = threading.Lock()
-EVENTS = DEST + r'\rnl\logs\acquisition_events.csv'      # append-only event log written by this script (UTC timestamps)
+EVENTS = os.path.join(DEST, 'rnl', 'logs', 'acquisition_events.csv')      # append-only event log written by this script (UTC timestamps)
 
 
 def ev(kind, year, detail=''):
@@ -131,9 +134,9 @@ def window_from_url(url):
     return arr[:, C0:C1].copy(), meta
 
 
-def selftest(scratch):
+def selftest(tmp_dir):
     url = BASE.format(prod='rnl', y=2020, m=1, d=1)
-    full_path = os.path.join(scratch, 'selftest_chirps-v3.0.rnl.2020.01.01.tif')
+    full_path = os.path.join(tmp_dir, 'selftest_chirps-v3.0.rnl.2020.01.01.tif')
     st, hd, b = http(url)
     open(full_path, 'wb').write(b)
     h = hashlib.sha256(b).hexdigest().upper()
@@ -156,11 +159,11 @@ def fetch_day(prod, d):
 
 
 def run(prod, y0, y1):
-    os.makedirs(DEST + '\\' + prod + '\\logs', exist_ok=True)
+    os.makedirs(os.path.join(DEST, prod, 'logs'), exist_ok=True)
     failed = []
     ev('RUN_START', '', f'{prod} {y0}-{y1}; threads {THREADS}')
     for y in range(y0, y1 + 1):
-        final = f'{DEST}\\{prod}\\chirps_v3_{prod}_{y}_basinbox.npz'
+        final = os.path.join(DEST, prod, f'chirps_v3_{prod}_{y}_basinbox.npz')
         if os.path.exists(final):
             ev('YEAR_SKIPPED_ALREADY_PRESENT', y); print(y, 'already present, skipped', flush=True); continue
         t0 = time.time()
@@ -191,7 +194,7 @@ def run(prod, y0, y1):
         with open(tmp, 'xb') as f:
             np.savez_compressed(f, precip_mm_day=data, dates=dates, lat=LAT, lon=LON, meta=json.dumps(meta))
         os.rename(tmp, final)   # fails if the final name exists: never overwrites
-        with open(f'{DEST}\\{prod}\\logs\\{prod}_{y}_download_log.csv', 'x', newline='', encoding='utf-8-sig') as f:
+        with open(os.path.join(DEST, prod, 'logs', f'{prod}_{y}_download_log.csv'), 'x', newline='', encoding='utf-8-sig') as f:
             w = csv.writer(f); w.writerow(['date', 'url', 'remote_file_bytes', 'last_modified', 'etag', 'window_sha256'])
             for d, url, arr, m in res:
                 w.writerow([d.isoformat(), url, m['content_length'], m['last_modified'], m['etag'], hashlib.sha256(arr.tobytes()).hexdigest().upper()])

@@ -1,7 +1,9 @@
-"""R31: protocol 10 section 5 (secondary, exploratory). Run with env GX_SET=long, GX_PERIOD=1981-2022 through r29:
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
+"""Long-record secondary evaluation (exploratory, 1981-2022). Run with env GX_SET=long, GX_PERIOD=1981-2022 through r29:
   (a) representativeness of 2011-2022 vs 1981-2010 (annual, JJAS gauge totals);
   (b) CHIRPS skill by period (P1 1981-1995, P2 1996-2010, P3 2011-2022) vs CHC used-station-list match status (r17 tier rules, applied to the
-      CHC used-list table already extracted in chc_station_list_matching_2026-12-09_all168; sampled months 1981.07, 1990.07, 2000.07, 2005.07, all 2011-2024 months);
+      CHC used-list table already extracted in chc_station_lists; sampled months 1981.07, 1990.07, 2000.07, 2005.07, all 2011-2024 months);
   (c) homogeneity screening is done separately (r19 method).
 Usage: set GX_SET=long; set GX_PERIOD=1981-2022; python -I r29_run_expanded.py r31_long_record_secondary.py <new_output_folder>"""
 import sys, os, re, math, difflib, json
@@ -11,7 +13,7 @@ import numpy as np, pandas as pd
 import precip_data as D, eval_lib as L
 assert D.Y0 == 1981 and D.Y1 == 2022
 OUT = os.path.abspath(sys.argv[1]); os.makedirs(OUT, exist_ok=False)
-CHC = D.PD + r'\chc_station_list_matching_2026-12-09_all168\chc_stationsUsed_unique_stations_nepal_region.csv'
+CHC = os.path.join(D.PD, 'chc_station_lists', 'chc_stationsUsed_unique_stations_nepal_region.csv')
 STOP = {'AIRPORT', 'AGRIC', 'AGRICULTURE', 'STN', 'MET', 'STATION', 'NFI', 'FIELD', 'OFFICE', 'RIVER', 'AT', 'GAUN', 'BAZAR', 'BAZAAR', 'N', 'F', 'I'}
 norm = lambda s: ' '.join(t for t in re.sub(r'[^A-Z0-9 ]', ' ', str(s).upper().replace('_', ' ')).split() if t not in STOP)
 sim = lambda a, b: difflib.SequenceMatcher(None, norm(a), norm(b)).ratio()
@@ -36,7 +38,7 @@ for s in STNS:
     n25 = {k: int(sum(1 for _, c in U.iterrows() if hav(la, lo, c.latitude, c.longitude) <= 25 and any(a <= float(m) < b + 1 for m in str(c.months_present).split(';')))) for k, (a, b) in PER.items()}
     mrows.append(dict(station_uid=s, name=nm, tier=best[0] if best else 'UNMATCHED', km=best[1] if best else np.nan, name_sim=best[2] if best else np.nan, chc_name=best[3] if best else '',
                       in_used_list_pre2011_sampled=len(pre), in_used_list_2011_2024_months=len(post), **{f'n_used_within25km_{k}': v for k, v in n25.items()}))
-M = pd.DataFrame(mrows); M.to_csv(OUT + r'\chc_used_list_match_expanded.csv', index=False, mode='x', encoding='utf-8-sig')
+M = pd.DataFrame(mrows); M.to_csv(os.path.join(OUT, 'chc_used_list_match_expanded.csv'), index=False, mode='x', encoding='utf-8-sig')
 # (b) period skill
 prow = []
 for s in STNS:
@@ -47,7 +49,7 @@ for s in STNS:
         if ny < 8: continue
         y, m, o, p = L.monthly_valid_table(d.index.values.astype('datetime64[D]'), d.obs.values, d.pr.values)
         prow.append(dict(station_uid=s, period=k, n_complete_years=ny, daily_r=L.pearson(d.obs, d.pr), rel_bias_pct=L.rel_bias(d.obs, d.pr), monthly_anom_r=L.anomaly_r(y, m, o, p), kge=L.kge_parts(d.obs, d.pr)[0] if isinstance(L.kge_parts(d.obs, d.pr), tuple) else L.kge_parts(d.obs, d.pr)))
-PS = pd.DataFrame(prow).merge(M[['station_uid', 'name', 'tier', 'in_used_list_pre2011_sampled', 'in_used_list_2011_2024_months']], on='station_uid'); PS.to_csv(OUT + r'\skill_by_period_station.csv', index=False, mode='x', encoding='utf-8-sig')
+PS = pd.DataFrame(prow).merge(M[['station_uid', 'name', 'tier', 'in_used_list_pre2011_sampled', 'in_used_list_2011_2024_months']], on='station_uid'); PS.to_csv(os.path.join(OUT, 'skill_by_period_station.csv'), index=False, mode='x', encoding='utf-8-sig')
 PS['grp'] = np.where((PS.tier == 'PROBABLE') & (PS.in_used_list_pre2011_sampled > 0), 'probable_in_pre2011_lists', 'not_matched')
 W = PS.pivot_table(index=['station_uid', 'grp'], columns='period', values=['daily_r', 'monthly_anom_r', 'rel_bias_pct']).dropna()
 sm_rows = []
@@ -56,7 +58,7 @@ for g, gg in W.groupby(level='grp'):
         for pp in ('P1_1981_1995', 'P2_1996_2010'):
             dlt = gg[(met, pp)] - gg[(met, 'P3_2011_2022')]
             sm_rows.append(dict(group=g, metric=met, earlier_period=pp, n_stations=len(gg), median_earlier=gg[(met, pp)].median(), median_P3=gg[(met, 'P3_2011_2022')].median(), median_paired_diff_earlier_minus_P3=dlt.median(), n_earlier_better=int((dlt > 0).sum()) if met != 'rel_bias_pct' else int((gg[(met, pp)].abs() < gg[(met, 'P3_2011_2022')].abs()).sum())))
-S = pd.DataFrame(sm_rows); S.to_csv(OUT + r'\skill_by_period_group_summary.csv', index=False, mode='x', encoding='utf-8-sig')
+S = pd.DataFrame(sm_rows); S.to_csv(os.path.join(OUT, 'skill_by_period_group_summary.csv'), index=False, mode='x', encoding='utf-8-sig')
 # (a) representativeness
 rr = []
 for s in STNS:
@@ -66,8 +68,8 @@ for s in STNS:
     if len(a1) >= 20 and len(a2) >= 8:
         rr.append(dict(station_uid=s, name=D.sm.loc[s, 'name'], elev_m=D.sm.loc[s, 'elevation_m'], n_1981_2010=len(a1), n_2011_2022=len(a2), annual_1981_2010=a1['sum'].mean(), annual_2011_2022=a2['sum'].mean(), annual_change_pct=100 * (a2['sum'].mean() / a1['sum'].mean() - 1),
                        jjas_change_pct=100 * (j2['sum'].mean() / j1['sum'].mean() - 1) if len(j1) >= 20 and len(j2) >= 8 else np.nan, pct_rank_2011_2022_mean_in_1981_2010=100 * (a1['sum'] < a2['sum'].mean()).mean()))
-R = pd.DataFrame(rr); R.to_csv(OUT + r'\representativeness_2011_2022_vs_1981_2010.csv', index=False, mode='x', encoding='utf-8-sig')
-json.dump(dict(script='r31_long_record_secondary.py', stations=len(STNS), periods=PER), open(OUT + r'\run_record.json', 'x'), indent=1)
+R = pd.DataFrame(rr); R.to_csv(os.path.join(OUT, 'representativeness_2011_2022_vs_1981_2010.csv'), index=False, mode='x', encoding='utf-8-sig')
+json.dump(dict(script='r31_long_record_secondary.py', stations=len(STNS), periods=PER), open(os.path.join(OUT, 'run_record.json'), 'x'), indent=1)
 pd.set_option('display.width', 250); print(M.tier.value_counts().to_dict(), 'probable with pre-2011 presence:', int(((M.tier == 'PROBABLE') & (M.in_used_list_pre2011_sampled > 0)).sum()), 'probable in 2011-2024 months:', int(((M.tier == 'PROBABLE') & (M.in_used_list_2011_2024_months > 0)).sum()))
 print(M[M.tier == 'PROBABLE'][['name', 'chc_name', 'km', 'name_sim', 'in_used_list_pre2011_sampled', 'in_used_list_2011_2024_months']].round(2).to_string())
 print(S.round(3).to_string())

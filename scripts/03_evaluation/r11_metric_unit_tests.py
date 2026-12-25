@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
 """R11: unit tests of eval_lib (metric definitions, contingency conventions, threshold handling, monthly-anomaly calculation, missing-month treatment, pairing/lag). Prints PASS/FAIL per test and writes a log
 to the given new file. Usage: python -I r11_metric_unit_tests.py <new_log_file>"""
 import sys, os, math

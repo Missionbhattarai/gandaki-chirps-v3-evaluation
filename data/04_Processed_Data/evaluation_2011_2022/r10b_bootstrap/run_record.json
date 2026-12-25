@@ -1,0 +1,12 @@
+{
+ "script": "r10b_bootstrap_v2.py",
+ "run_utc": "2026-12-20T06:27:09.278603",
+ "seed": 20261208,
+ "B_year_block": 2000,
+ "B_stationary": 1000,
+ "mean_block_days": 30,
+ "years": [
+  2011,
+  2022
+ ]
+}

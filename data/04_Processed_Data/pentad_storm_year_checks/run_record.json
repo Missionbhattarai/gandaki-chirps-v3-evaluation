@@ -1,0 +1,115 @@
+{
+ "flagged station-days, high, repeat only, supported, gauges": [
+  282,
+  134,
+  148,
+  116,
+  45
+ ],
+ "calendar pentads and lengths": [
+  864,
+  {
+   "3": 9,
+   "4": 3,
+   "5": 768,
+   "6": 84
+  }
+ ],
+ "median complete pentads per gauge, r rnl, r sat, FR rnl, FR sat, max rnl-sat total difference": [
+  850.0,
+  0.676,
+  0.676,
+  1.5,
+  1.341,
+  0.00010204315185546875
+ ],
+ "matched all lengths": {
+  "pairs": 4359,
+  "gauges": 64,
+  "min_n": 8,
+  "wo": 3.322,
+  "wp": 4.639,
+  "wq": 4.138,
+  "so": 0.597,
+  "sp": 0.42,
+  "sq": 0.518,
+  "fo": 0.649,
+  "fp": 0.907,
+  "fq": 0.811
+ },
+ "matched five days": {
+  "pairs": 3856,
+  "gauges": 64,
+  "min_n": 7,
+  "wo": 3.237,
+  "wp": 4.539,
+  "wq": 4.051,
+  "so": 0.6,
+  "sp": 0.422,
+  "sq": 0.523,
+  "fo": 0.647,
+  "fp": 0.908,
+  "fq": 0.81
+ },
+ "base": {
+  "KG": 6.332,
+  "KC": 4.406,
+  "Q": 0.696,
+  "ratio_t": 1.357,
+  "ratio_w": 1.002,
+  "gapG": 1824.288,
+  "gapC": 1779.488,
+  "n_w": 54.0,
+  "n_t": 10.0
+ },
+ "gap gauge, CHIRPS, CHIRPS-gauge, ratio of gaps: year intervals": [
+  [
+   1688.545,
+   2012.589
+  ],
+  [
+   1623.298,
+   1953.984
+  ],
+  [
+   -208.177,
+   81.017
+  ],
+  [
+   0.891,
+   1.045
+  ]
+ ],
+ "gap difference, gauge resampling": [
+  -364.49,
+  231.982
+ ],
+ "trans members 2021; 2022": [
+  [
+   "Larke Samdo",
+   "Manang Bhot",
+   "Chhekampar",
+   "Jomsom",
+   "Lete",
+   "Thakmarpha",
+   "Samar Gaun",
+   "Dhakarjhong",
+   "Chhoser"
+  ],
+  [
+   "Larke Samdo",
+   "Manang Bhot",
+   "Chhekampar",
+   "Jomsom",
+   "Lete",
+   "Thakmarpha",
+   "Samar Gaun"
+  ]
+ ],
+ "wet-day total within factor 1.2, windward trans; within 0.8-1.2": [
+  41,
+  3,
+  43,
+  4
+ ]
+}

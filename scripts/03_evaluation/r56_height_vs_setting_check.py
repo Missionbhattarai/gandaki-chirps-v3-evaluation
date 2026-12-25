@@ -1,4 +1,6 @@
-﻿"""R56 (post hoc, 2026-12-25; prompted by the comparison-method review, after all main results were known): is the trans-Himalayan excess a height effect or a setting effect?
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
+"""R56 (post hoc, 2026-12-25; added after the main results): is the trans-Himalayan excess a height effect or a setting effect?
 Definitions fixed here before the run. Input: r30 station means (64 primary gauges, 2011-2022, containing cell). ratio = CHIRPS / gauge mean annual total.
  (1) Windward gauges only: Spearman rank correlation of ratio with gauge elevation; 95% percentile interval from resampling gauges (n=10000, seed 20261225);
      median ratio of windward gauges below 1500 m, 1500 m and above, 2000 m and above.

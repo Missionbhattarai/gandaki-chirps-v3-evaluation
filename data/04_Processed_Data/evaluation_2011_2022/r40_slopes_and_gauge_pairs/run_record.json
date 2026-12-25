@@ -1,0 +1,6 @@
+{
+ "script": "r40_slopes_and_gauge_pairs.py",
+ "status": "post hoc",
+ "B": 2000,
+ "seed": 20261223
+}

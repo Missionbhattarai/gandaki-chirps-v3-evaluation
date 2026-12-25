@@ -1,5 +1,7 @@
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
 """Basin-window acquisition of CHIRP v3.0 monthly (2011-2022) and CHPclim v2 monthly normals (1991-2020) by HTTP range requests.
-Protocol 10b, part L. Public data, no credentials. Same basin window as acq_chirps_v3.py. New files only.
+Public data, no credentials. Same basin window as acq_chirps_v3.py. New files only.
 Usage: python -I acq_chirp_v3_chpclim2_monthly.py clim|chirp"""
 import sys, os, io, struct, json, csv, hashlib, datetime
 sys.dont_write_bytecode = True
@@ -9,7 +11,7 @@ from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
 import acq_chirps_v3 as A
 
-ROOT = A.GANDAKI_ROOT + r'\01_Raw_Data\06_Public_Acquired'  # code-release edit: configurable project root
+ROOT = os.path.join(A.GANDAKI_ROOT, '01_Raw_Data', '06_Public_Acquired')
 P = 'https://data.chc.ucsb.edu/products/'
 CLIM = P + 'CHPclim/v2/monthly_9090/CHPclim2.90-90.{m:02d}.tif'
 CHIRP = P + 'CHIRP/v3.0/monthly/global/tifs/chirp-v3.0.{y}.{m:02d}.tif'

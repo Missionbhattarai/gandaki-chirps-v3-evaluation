@@ -1,22 +1,25 @@
-"""Expanded-network data access (protocol 10), drop-in replacement for precip_data.py (same names: S16 = primary IN_BASIN set, S17 = primary +
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
+"""Expanded-network data access module, drop-in replacement for precip_data (same names: S16 = primary IN_BASIN set, S17 = primary +
 NEAR_BOUNDARY sensitivity set, sm, rep, OBS, FLAGS, FLAGSET, CUBE, IDX, Y0, Y1, SEAS, PD, cell_rc, edge_km, product_series, build).
-Source: DHM 1980-2022 file via r27 long table; coordinates from the official DHM list (r28) with amendment A2; QC v2 rules R01-R03 recomputed
-(flag only) with amendment A3 (R02 percentile over the full 1980-2022 record). Period from env GX_PERIOD='Y0-Y1' (default 2011-2022);
+Source: DHM 1980-2022 file via r27 long table; coordinates from the official DHM list (r28) with workbook coordinates for 806/833; QC v2 rules R01-R03 recomputed
+(flag only; R02 percentile over the full 1980-2022 record). Period from env GX_PERIOD='Y0-Y1' (default 2011-2022);
 optional env GX_SET='primary' (default) or 'long' (stations with >= 20 complete years 1981-2010, any basin class IN_BASIN). All inputs read-only."""
-import os as _gr_os; GANDAKI_ROOT = _gr_os.environ.get('GANDAKI_ROOT', _gr_os.path.normpath(_gr_os.path.join(_gr_os.path.dirname(_gr_os.path.abspath(__file__)), '..', '..', 'data')))  # code-release edit: configurable project root
+import os
+GANDAKI_ROOT = os.environ.get('GANDAKI_ROOT', os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data')))
 import math, os
 import numpy as np, pandas as pd
-P = GANDAKI_ROOT; CH = P + r'\01_Raw_Data\06_Public_Acquired\CHIRPS_v3_daily\rnl'; PD = P + r'\04_Processed_Data'
-EXT = PD + r'\dhm_1980_2022_extract_2026-12-20'; SEL = PD + r'\station_selection_expanded_2026-12-20'
+P = GANDAKI_ROOT; CH = os.path.join(P, '01_Raw_Data', '06_Public_Acquired', 'CHIRPS_v3_daily', 'rnl'); PD = os.path.join(P, '04_Processed_Data')
+EXT = os.path.join(PD, 'dhm_1980_2022_extract'); SEL = os.path.join(PD, 'station_selection')
 Y0, Y1 = [int(x) for x in os.environ.get('GX_PERIOD', '2011-2022').split('-')]
 SEAS = {12: 'DJF', 1: 'DJF', 2: 'DJF', 3: 'MAM', 4: 'MAM', 5: 'MAM', 6: 'JJAS', 7: 'JJAS', 8: 'JJAS', 9: 'JJAS', 10: 'ON', 11: 'ON'}
 A2 = {'806', '833'}   # conflicting DHM coordinates: workbook set used (agrees with DEM)
-sel = pd.read_csv(SEL + r'\station_selection_all271.csv', dtype={'index_number': str})
+sel = pd.read_csv(os.path.join(SEL, 'station_selection_all271.csv'), dtype={'index_number': str})
 uid = lambda i: 'X%04d' % int(i)
 sel['station_uid'] = sel.index_number.map(uid); sel = sel.set_index('station_uid')
 use_master = sel.index_number.isin(A2)
 sel['lat_used'] = np.where(use_master, sel.lat, sel.list_lat); sel['lon_used'] = np.where(use_master, sel.lon, sel.list_lon); sel['elev_used'] = np.where(use_master, sel.master_elev_m, sel.list_elev_m)
-sel.loc[use_master, 'dem_mismatch_gt300m'] = False   # A2: workbook coordinates used, which agree with the DEM (r5: 3857 vs 3859 m; 3059 vs 3058 m)
+sel.loc[use_master, 'dem_mismatch_gt300m'] = False   # workbook coordinates used for 806/833 (agree with DEM: 3857 vs 3859 m; 3059 vs 3058 m)
 sel['coord_source'] =np.where(use_master, 'DHM workbook (A2)', 'DHM official list')
 if os.environ.get('GX_SET', 'primary') == 'long':
     S16 = list(sel.index[(sel.basin_class == 'IN_BASIN') & (sel.complete_years_1981_2010 >= 20)]); S17 = S16
@@ -25,7 +28,7 @@ else:
 ALLS = sorted(set(S17))
 sm = pd.DataFrame(dict(name=sel.name, lat=sel.lat_used, lon=sel.lon_used, elevation_m=sel.elev_used, district=sel.list_district, index_raw=sel.index_number, coord_source=sel.coord_source, dem_flag=sel.dem_mismatch_gt300m)).loc[ALLS]
 # ---- observations and QC (flag only)
-_L = pd.read_csv(EXT + r'\dhm_1980_2022_daily_long.csv', dtype={'index_number': str}, parse_dates=['date'])
+_L = pd.read_csv(os.path.join(EXT, 'dhm_1980_2022_daily_long.csv'), dtype={'index_number': str}, parse_dates=['date'])
 _L['station_uid'] = _L.index_number.map(uid); _L = _L[_L.station_uid.isin(ALLS)]
 OBS = {s: g.set_index('date').value_mm.sort_index() for s, g in _L.groupby('station_uid')}
 fl = []
@@ -42,7 +45,7 @@ FLAGSET = {c: set(zip(g.station_uid, g.date)) for c, g in FLAGS.groupby(FLAGS.fl
 # ---- CHIRPS
 _arr = []; _d = []
 for y in range(max(Y0 - 1, 1981), Y1 + 1):
-    z = np.load(CH + f'\\chirps_v3_rnl_{y}_basinbox.npz'); _arr.append(z['precip_mm_day'].astype(np.float64)); _d += list(pd.to_datetime(z['dates']))
+    z = np.load(os.path.join(CH, f'chirps_v3_rnl_{y}_basinbox.npz')); _arr.append(z['precip_mm_day'].astype(np.float64)); _d += list(pd.to_datetime(z['dates']))
 CUBE = np.concatenate(_arr, axis=0); IDX = pd.DatetimeIndex(_d); NR, NC = CUBE.shape[1:]
 
 
@@ -57,8 +60,8 @@ def edge_km(s):
     return dict(km_to_N_edge=kn, km_to_S_edge=ks, km_to_W_edge=kw, km_to_E_edge=ke, min_km_to_any_edge=min(kn, ks, kw, ke))
 
 
-# ---- representativeness-style table (same column names as r5 output)
-_g = np.load(PD + r'\d9_topology_verification\run_270m_fifo\grid_products.npz'); _E = _g['elev_m'].astype(float); _LO = _g['lon_c']; _LA = _g['lat_c']; _BL = _g['bitlabels']; _IDS = [str(x) for x in _g['station_ids']]
+# ---- representativeness summary table
+_g = np.load(os.path.join(PD, 'd9_topology_verification', 'run_270m_fifo', 'grid_products.npz')); _E = _g['elev_m'].astype(float); _LO = _g['lon_c']; _LA = _g['lat_c']; _BL = _g['bitlabels']; _IDS = [str(x) for x in _g['station_ids']]
 BANDS = [(500, 'B1'), (1000, 'B2'), (1500, 'B3'), (2000, 'B4'), (3000, 'B5'), (4000, 'B6'), (1e9, 'B7')]
 rr = []
 for s in ALLS:

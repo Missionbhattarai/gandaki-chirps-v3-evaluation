@@ -1,0 +1,6 @@
+{
+ "script": "r34_sat_vs_rnl_and_undercatch.py",
+ "B": 2000,
+ "seed": 20261222,
+ "status": "post-hoc sensitivity check (sat vs rnl, undercatch)"
+}

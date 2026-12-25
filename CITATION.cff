@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this code, please cite the paper and this repository."
-title: "gandaki-chirps-v3-evaluation: code for 'Rain-shadow overestimation by CHIRPS v3 in the central Himalaya'"
+title: "gandaki-chirps-v3-evaluation: code for 'How well does CHIRPS v3 capture the Himalayan rain shadow in Nepal's Gandaki River Basin?'"
 type: software
 authors:
   - family-names: Bhattarai
@@ -13,7 +13,7 @@ authors:
     given-names: Suraj
 license: MIT
 repository-code: "https://github.com/Missionbhattarai/gandaki-chirps-v3-evaluation"
-date-released: 2026-12-23
+date-released: 2026-12-25
 keywords:
   - CHIRPS v3
   - precipitation
@@ -23,7 +23,7 @@ keywords:
   - Nepal
 preferred-citation:
   type: article
-  title: "Rain-shadow overestimation by CHIRPS v3 in the central Himalaya: evaluation against 64 rain gauges in the Gandaki River Basin, Nepal"
+  title: "How well does CHIRPS v3 capture the Himalayan rain shadow in Nepal's Gandaki River Basin?"
   authors:
     - family-names: Bhattarai
       given-names: Mission
@@ -35,4 +35,4 @@ preferred-citation:
       given-names: Suraj
   journal: "Journal of Hydrology: Regional Studies"
   year: 2026
-  notes: "Submitted. DOI to be added on acceptance."
+  notes: "DOI to be added on publication."

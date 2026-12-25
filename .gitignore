@@ -2,34 +2,28 @@
 __pycache__/
 *.py[cod]
 
-# Raw data (restricted DHM data and large public grids): never commit
+# Rain-gauge records and large inputs: never commit
 data/01_Raw_Data/
-*.xlsx
-*.npz
-*.tif
-*.tiff
-*.nc
-
-# Large or restricted processed outputs created when the pipeline is re-run
-data/04_Processed_Data/dhm_1980_2022_extract_*/
-data/04_Processed_Data/station_selection_expanded_*/
+data/04_Processed_Data/dhm_1980_2022_extract/
+data/04_Processed_Data/station_selection/
 data/04_Processed_Data/phase2a/
 data/04_Processed_Data/d9_topology_verification/
 data/04_Processed_Data/catchment_climate_chirps_v3/
 data/04_Processed_Data/elevation_band_areas_full_dem/
-data/04_Processed_Data/expanded_eval_2011_2022_2026-12-20/r10_core/
-data/04_Processed_Data/expanded_eval_2011_2022_2026-12-20/r19_homogeneity_primary/
-data/04_Processed_Data/expanded_eval_1981_2022_secondary_2026-12-20/r19_homogeneity_long/
-data/04_Processed_Data/chc_match_all64_*/
-outputs/
-figures_out/
+data/04_Processed_Data/chc_match_64_gauges/
+flagged_days_support.csv
+trans_gauge_total_by_year.csv
+*.xlsx
+*.npz
+*.tif
 
-# Figure and document outputs
+# Figures
+figures/
 *.png
 *.pdf
-*.docx
+*.tiff
 
-# OS / editor
+# System files
 .DS_Store
 Thumbs.db
 .vscode/
