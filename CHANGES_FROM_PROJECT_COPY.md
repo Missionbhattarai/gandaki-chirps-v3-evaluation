@@ -187,3 +187,5 @@ The project's raw DHM workbook filenames contained a personal name; in this copy
 
 
 - 2026-12-24: added r48–r53 (font-size revision of the figure scripts); r48 has the same GANDAKI_ROOT edit as r47.
+- 2026-12-25: added r54 (all figures; GANDAKI_ROOT edit, and gauge coordinates read from `data/metadata/figure_gauge_coordinates_76.csv`), r55, r56, r57 and r58 (byte-for-byte copies), and the summary tables they read.
+- 2026-12-26: added r59 and r61 (unchanged copies), r60 (GANDAKI_ROOT edit and gauge coordinates as in r54), `acq_chirp_v3_chpclim2_monthly.py` (GANDAKI_ROOT edit) and the r59 summary tables; S. Thapa added as author.

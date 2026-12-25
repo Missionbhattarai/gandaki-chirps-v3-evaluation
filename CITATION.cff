@@ -9,6 +9,8 @@ authors:
     given-names: Somnath
   - family-names: Rayamajhi
     given-names: Dilip
+  - family-names: Thapa
+    given-names: Suraj
 license: MIT
 repository-code: "https://github.com/Missionbhattarai/gandaki-chirps-v3-evaluation"
 date-released: 2026-12-23
@@ -29,6 +31,8 @@ preferred-citation:
       given-names: Somnath
     - family-names: Rayamajhi
       given-names: Dilip
+    - family-names: Thapa
+      given-names: Suraj
   journal: "Journal of Hydrology: Regional Studies"
   year: 2026
   notes: "Submitted. DOI to be added on acceptance."
