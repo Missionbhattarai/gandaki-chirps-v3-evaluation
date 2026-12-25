@@ -1,0 +1,6 @@
+{
+ "script": "r57_bootstrap_more_resamples.py",
+ "status": "numerical refinement of r40",
+ "B": 50000,
+ "seed": 20261223
+}
