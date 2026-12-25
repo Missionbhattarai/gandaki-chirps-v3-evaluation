@@ -1,17 +1,19 @@
-"""Shared helpers for Phase 2a (read-only on originals; exclusive-create for outputs).
-Standard library + numpy/pandas/matplotlib.path only. No installs."""
-import os as _gr_os; GANDAKI_ROOT = _gr_os.environ.get('GANDAKI_ROOT', _gr_os.path.normpath(_gr_os.path.join(_gr_os.path.dirname(_gr_os.path.abspath(__file__)), '..', '..', 'data')))  # code-release edit: configurable project root
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
+"""Shared helpers for station-master preprocessing (read-only on inputs; exclusive-create for outputs).
+Uses the Python standard library plus numpy, pandas, and matplotlib.path."""
+import os
+GANDAKI_ROOT = os.environ.get('GANDAKI_ROOT', os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data')))
 import csv, math, os, re, struct, zipfile, datetime
 import xml.etree.ElementTree as ET
 import numpy as np
 
 ROOT = GANDAKI_ROOT
-RAW = ROOT + r'\01_Raw_Data'
-DHM = RAW + r'\01_DHM_Station_Data'
-BASIN_SHP = RAW + r'\05_Other_Data\gandaki_basin.shp'
-OUT = ROOT + r'\04_Processed_Data\phase2a'
-LOGS = OUT + r'\logs'
-DOCS = ROOT + r'\03_Documentation\phase2a'
+RAW = os.path.join(ROOT, '01_Raw_Data')
+DHM = os.path.join(RAW, '01_DHM_Station_Data')
+BASIN_SHP = os.path.join(RAW, '05_Other_Data', 'gandaki_basin.shp')
+OUT = os.path.join(ROOT, '04_Processed_Data', 'phase2a')
+LOGS = os.path.join(OUT, 'logs')
 
 WORKBOOKS = {
     'rainfall': dict(file='DHM_rainfall.xlsx', var='precip_24h', unit_label='mm'),

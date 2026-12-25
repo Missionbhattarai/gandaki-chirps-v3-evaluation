@@ -1,10 +1,12 @@
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
 """Shared, unit-tested metric library for the product evaluation (used by r10, tested by r11).
 CONVENTIONS (documented, verified in r11):
 * Pairs are (obs o, product p) on matched valid dates; relative bias = 100*(mean(p)-mean(o))/mean(o) (undefined if mean(o)<=0).
 * KGE (Gupta et al. 2009) = 1 - sqrt((r-1)^2 + (alpha-1)^2 + (beta-1)^2); r = Pearson; alpha = sd(p)/sd(o) (population sd, ddof=0 for both); beta = mean(p)/mean(o).
 * Contingency table at threshold thr: event if value >= thr (INCLUSIVE) in both series; a = hits (o event, p event), b = false alarms (p event only), c = misses (o event only), d = correct negatives.
   POD = a/(a+c); FAR = b/(a+b); CSI = a/(a+b+c); FBI = (a+b)/(a+c); HSS = 2(ad-bc)/[(a+c)(c+d)+(a+b)(b+d)]; F = b/(b+d);
-  SEDI = [ln F - ln H - ln(1-F) + ln(1-H)] / [ln F + ln H + ln(1-F) + ln(1-H)] with H = POD (Ferro and Stephenson 2011 form; citation to be verified from the full text); undefined when H or F is 0 or 1.
+  SEDI = [ln F - ln H - ln(1-F) + ln(1-H)] / [ln F + ln H + ln(1-F) + ln(1-H)] with H = POD (Ferro and Stephenson 2011); undefined when H or F is 0 or 1.
 * Monthly table: calendar months with >= 90 % of days valid in the PAIRED series; sums are over the matched valid days only.
 * Monthly anomaly: for each series separately, anomaly = monthly total - mean of that series over the INCLUDED months of the same calendar month at the same station (in-sample baseline,
   2011-2024 inclusion-masked); variant 'loyo' uses the mean over included months of the same calendar month in OTHER years. r_anom = Pearson(anom_o, anom_p). Months excluded for missing data are excluded from both series and from the baselines.

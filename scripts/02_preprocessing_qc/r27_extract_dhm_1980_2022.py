@@ -1,11 +1,14 @@
-"""R27: read the DHM 1980-2022 daily rainfall workbook (stdlib zip/XML; workbook not modified) into a tidy long table.
-Protocol 10 section 1: blank = missing; negative values -> missing (logged). Usage: python -I r27_extract_dhm_1980_2022.py <new_output_folder>"""
-import os as _gr_os; GANDAKI_ROOT = _gr_os.environ.get('GANDAKI_ROOT', _gr_os.path.normpath(_gr_os.path.join(_gr_os.path.dirname(_gr_os.path.abspath(__file__)), '..', '..', 'data')))  # code-release edit: configurable project root
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
+"""Read the DHM 1980-2022 daily rainfall workbook (stdlib zip/XML; workbook not modified) into a tidy long table.
+QC rule: blank = missing; negative values -> missing (logged). Usage: python -I r27_extract_dhm_1980_2022.py <new_output_folder>"""
+import os
+GANDAKI_ROOT = os.environ.get('GANDAKI_ROOT', os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data')))
 import sys, os, zipfile, re, hashlib, json
 sys.dont_write_bytecode = True
 import xml.etree.ElementTree as ET
 import numpy as np, pandas as pd
-SRC = GANDAKI_ROOT + r'\01_Raw_Data\01_DHM_Station_Data\DHM_PCP_1980_2022_Removed_610 (1).xlsx'
+SRC = os.path.join(GANDAKI_ROOT, '01_Raw_Data', '01_DHM_Station_Data', 'DHM_PCP_1980_2022_Removed_610 (1).xlsx')
 EXPECT = 'E87F5400877A4DA2CB06F0F09B7B6BEF1EF966BA3EDD0C6589DD6F1A5AE16063'
 OUT = os.path.abspath(sys.argv[1]); os.makedirs(OUT, exist_ok=False)
 h = hashlib.sha256(open(SRC, 'rb').read()).hexdigest().upper(); assert h == EXPECT, h
@@ -43,9 +46,9 @@ st = pd.DataFrame(dict(index_number=idx, name=nm, n_valid=np.isfinite(V).sum(0))
 for a, b in ((1981, 2010), (2011, 2022)):
     m = (dates.year >= a) & (dates.year <= b); st[f'pct_valid_{a}_{b}'] = np.round(100 * np.isfinite(V[m]).mean(0), 1)
     yrs = pd.DataFrame(np.isfinite(V[m]), index=dates[m]).groupby(dates[m].year).mean(); st[f'complete_years_{a}_{b}'] = (yrs >= 0.9).sum(0).values
-st.to_csv(OUT + r'\dhm_1980_2022_station_inventory.csv', index=False, mode='x', encoding='utf-8-sig')
+st.to_csv(os.path.join(OUT, 'dhm_1980_2022_station_inventory.csv'), index=False, mode='x', encoding='utf-8-sig')
 L = pd.DataFrame(V, index=dates, columns=idx).stack().rename('value_mm').reset_index(); L.columns = ['date', 'index_number', 'value_mm']
-L.to_csv(OUT + r'\dhm_1980_2022_daily_long.csv', index=False, mode='x', float_format='%.1f')
-pd.DataFrame(negrows).to_csv(OUT + r'\negative_values_set_missing.csv', index=False, mode='x')
-json.dump(dict(source=SRC, sha256=h, n_stations=len(idx), first=str(dates[0].date()), last=str(dates[-1].date()), n_values=len(L), n_negative=len(negrows)), open(OUT + r'\run_record.json', 'x'), indent=1)
+L.to_csv(os.path.join(OUT, 'dhm_1980_2022_daily_long.csv'), index=False, mode='x', float_format='%.1f')
+pd.DataFrame(negrows).to_csv(os.path.join(OUT, 'negative_values_set_missing.csv'), index=False, mode='x')
+json.dump(dict(source=SRC, sha256=h, n_stations=len(idx), first=str(dates[0].date()), last=str(dates[-1].date()), n_values=len(L), n_negative=len(negrows)), open(os.path.join(OUT, 'run_record.json'), 'x'), indent=1)
 print(len(idx), dates[0].date(), dates[-1].date(), len(L), negrows)

@@ -1,0 +1,13 @@
+year,gauges_nonzero,gauge_values,box_nonzero_cells,box_cells,global_nonzero_share,sha256,source
+2011,0,[0.0],0,2520,0.02998113425925926,86907ace6fdb8e199d4e1c2e8b023db8cfc3abd42a9c65ee8ed0b2e4b409f200,https://data.chc.ucsb.edu/products/CHIRPS/v3.0/diagnostics/fillmaps/annual/era5-fill.mask.2011.tif
+2012,0,[0.0],0,2520,0.07651828703703703,97976ab6e4cea10a6d03ca936c2144269c62ec4a8efa2fabaaf0307835d8f747,https://data.chc.ucsb.edu/products/CHIRPS/v3.0/diagnostics/fillmaps/annual/era5-fill.mask.2012.tif
+2013,0,[0.0],0,2520,0.03223414351851852,2835b44cbca20b54e72ea377eb368206cc77d8b7427c47f2808c6434ab6f3452,https://data.chc.ucsb.edu/products/CHIRPS/v3.0/diagnostics/fillmaps/annual/era5-fill.mask.2013.tif
+2014,0,[0.0],0,2520,0.046976967592592594,0c8c08869d6ae6f62101f88566660e72c64da3aa9ca9f9b4aa90c9cf0777b246,https://data.chc.ucsb.edu/products/CHIRPS/v3.0/diagnostics/fillmaps/annual/era5-fill.mask.2014.tif
+2015,0,[0.0],0,2520,0.03010613425925926,668f4c8de98e0585dd2a07af33fe77e0a84b8226b124df752a00728650e7f8b3,https://data.chc.ucsb.edu/products/CHIRPS/v3.0/diagnostics/fillmaps/annual/era5-fill.mask.2015.tif
+2016,0,[0.0],0,2520,0.030058043981481482,6d533a1503514bac692e2ff1c94ecb880155b0352aa4cdb45dfdf6fc8858768b,https://data.chc.ucsb.edu/products/CHIRPS/v3.0/diagnostics/fillmaps/annual/era5-fill.mask.2016.tif
+2017,0,[0.0],0,2520,0.030065046296296295,0783dccb333fe7c9c3a60d441e16ab19e19d72d88636b7e1db58b91e87db63e6,https://data.chc.ucsb.edu/products/CHIRPS/v3.0/diagnostics/fillmaps/annual/era5-fill.mask.2017.tif
+2018,0,[0.0],0,2520,0.007926215277777779,17909c92d079b0d214745ab3e038b5f87a5f2517a1458f3fd664c07205caf0b1,https://data.chc.ucsb.edu/products/CHIRPS/v3.0/diagnostics/fillmaps/annual/era5-fill.mask.2018.tif
+2019,0,[0.0],0,2520,0.00710925925925926,2b32df358d122aa10a18004e8d9a0cfdfaaef8e81be79afa3672374e97eb9e64,https://data.chc.ucsb.edu/products/CHIRPS/v3.0/diagnostics/fillmaps/annual/era5-fill.mask.2019.tif
+2020,0,[0.0],0,2520,0.0015300347222222221,2286b6fa34ca4b1516e5dd158eebedc61924a86fae47482db26a077211b2bc08,https://data.chc.ucsb.edu/products/CHIRPS/v3.0/diagnostics/fillmaps/annual/era5-fill.mask.2020.tif
+2021,0,[0.0],0,2520,0.0016048032407407408,b32d7f8af614b248c3dec5a0f6ddbe7433f8646da94dbef65210c1b0ed2d3e62,https://data.chc.ucsb.edu/products/CHIRPS/v3.0/diagnostics/fillmaps/annual/era5-fill.mask.2021.tif
+2022,0,[0.0],0,2520,0.0014967592592592593,9a5be6df4b4f0061705a3123a3ccc9aeedadb19ebdb34cbb4f1456a7141d0ab5,https://data.chc.ucsb.edu/products/CHIRPS/v3.0/diagnostics/fillmaps/annual/era5-fill.mask.2022.tif

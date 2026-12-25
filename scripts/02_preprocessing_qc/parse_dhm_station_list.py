@@ -1,4 +1,6 @@
-"""Parse the DHM 'Published Station List 2019' (PDF text extracted with PyMuPDF from the copy the web tool saved; the PDF is not stored in the project)
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
+"""Parse the DHM 'Published Station List 2019' (PDF text extracted with PyMuPDF; the PDF is not stored in the repository)
 into a table, keeping rows inside the Gandaki study window. Read-only; new file only.
 Usage: python -I parse_dhm_station_list.py <pdf_path> <output_csv>"""
 import sys, re, csv, os

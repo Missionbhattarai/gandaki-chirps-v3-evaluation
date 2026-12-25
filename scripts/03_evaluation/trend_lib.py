@@ -1,6 +1,8 @@
-"""Trend / homogeneity helpers (descriptive use only). Unit-tested in r13.
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
+"""Trend / homogeneity helpers (descriptive use only). 
 sen_slope: Theil-Sen (scipy.stats.theilslopes, 95 % interval). mk: Mann-Kendall S, tau, Z with tie correction. hamed_rao_factor: variance inflation n/n* from significant rank autocorrelations of Sen-detrended data
-(Hamed and Rao 1998 form; citation to be verified against the paper full text). pettitt: change-point statistic, approximate p = 2 exp(-6 U^2 / (n^3 + n^2))."""
+(Hamed and Rao 1998). pettitt: change-point statistic, approximate p = 2 exp(-6 U^2 / (n^3 + n^2))."""
 import math
 import numpy as np
 from scipy import stats

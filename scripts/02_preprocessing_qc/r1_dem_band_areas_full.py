@@ -1,19 +1,22 @@
-"""R1: full-DEM elevation-band areas inside the project basin polygon (replaces the 1-in-8 sample estimate of Phase 2c). Read-only on the DEM and polygon.
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
+"""Full-DEM elevation-band areas inside the project basin polygon. Read-only on the DEM and polygon.
 Every native 1 arc-second pixel whose CENTRE lies inside the polygon is counted (even-odd scan-line test, exact for the stored vertices). Pixel area is the spherical
-quadrilateral area R^2 * dlon * (sin lat2 - sin lat1), R = 6371.0088 km. Band rule: lower edge included, upper edge excluded (Phase 2c convention).
+quadrilateral area R^2 * dlon * (sin lat2 - sin lat1), R = 6371.0088 km. Band rule: lower edge included, upper edge excluded (lower-inclusive convention).
 Outputs (new folder, exclusive create): band_areas_full_dem.csv, hypsometry_100m_bins.csv, comparison_with_phase2c_sample.csv, run_record.json.
 Usage: python -I r1_dem_band_areas_full.py <new_output_folder>"""
-import os as _gr_os; GANDAKI_ROOT = _gr_os.environ.get('GANDAKI_ROOT', _gr_os.path.normpath(_gr_os.path.join(_gr_os.path.dirname(_gr_os.path.abspath(__file__)), '..', '..', 'data')))  # code-release edit: configurable project root
+import os
+GANDAKI_ROOT = os.environ.get('GANDAKI_ROOT', os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data')))
 import sys, io, os, math, struct, csv, json, time, hashlib, datetime
 sys.dont_write_bytecode = True
 import numpy as np
 from PIL import Image
-sys.path.insert(0, _gr_os.path.dirname(_gr_os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from p2a_common import read_basin_polygon
 Image.MAX_IMAGE_PIXELS = None
 OUT = os.path.abspath(sys.argv[1]); os.makedirs(OUT, exist_ok=False); T0 = time.time()
-DEM = GANDAKI_ROOT + r'\01_Raw_Data\05_Other_Data\gandaki_dem.tif'
-P2C = GANDAKI_ROOT + r'\04_Processed_Data\phase2c\elevation_band_summary.csv'
+DEM = os.path.join(GANDAKI_ROOT, '01_Raw_Data', '05_Other_Data', 'gandaki_dem.tif')
+P2C = os.path.join(GANDAKI_ROOT, '04_Processed_Data', 'phase2c', 'elevation_band_summary.csv')
 im = Image.open(DEM); W0, H0 = im.size; offs = im.tag_v2[324]; cnts = im.tag_v2[325]; ox, oy = im.tag_v2[33922][3], im.tag_v2[33922][4]; px = im.tag_v2[33550][0]
 TW = 256; tpr = math.ceil(W0 / TW); fh = open(DEM, 'rb'); R = 6371.0088
 pts, nparts = read_basin_polygon(); assert nparts == 1
@@ -64,16 +67,16 @@ for tj in range(r_lo // TW, r_hi // TW + 1):
         total_n += len(z)
     print(f'strip {tj} done {time.time() - T0:.0f}s', flush=True)
 tot = band_area.sum(); LAB = ['B1 <500', 'B2 500-<1000', 'B3 1000-<1500', 'B4 1500-<2000', 'B5 2000-<3000', 'B6 3000-<4000', 'B7 >=4000']
-EQ = 32010.9  # equal-area polygon area recorded in phase2b basin_area_equal_area_check.csv
-with open(OUT + r'\band_areas_full_dem.csv', 'x', newline='', encoding='utf-8-sig') as f:
+EQ = 32010.9  # equal-area polygon area check (km2)
+with open(os.path.join(OUT, 'band_areas_full_dem.csv'), 'x', newline='', encoding='utf-8-sig') as f:
     w = csv.writer(f); w.writerow(['band', 'pixels', 'area_km2_spherical_pixels', 'percent_of_polygon', 'area_km2_scaled_to_equal_area_polygon', 'mean_elev_m', 'min_elev_m', 'max_elev_m'])
     for q in range(NB):
         w.writerow([LAB[q], band_n[q], round(band_area[q], 2), round(100 * band_area[q] / tot, 3), round(band_area[q] * EQ / tot, 2), round(band_zsum[q] / max(band_n[q], 1), 1), band_zmin[q], band_zmax[q]])
     w.writerow(['TOTAL', int(band_n.sum()), round(tot, 2), 100.0, round(EQ, 2), '', '', ''])
-with open(OUT + r'\hypsometry_100m_bins.csv', 'x', newline='', encoding='utf-8-sig') as f:
+with open(os.path.join(OUT, 'hypsometry_100m_bins.csv'), 'x', newline='', encoding='utf-8-sig') as f:
     w = csv.writer(f); w.writerow(['elev_bin_lower_m (last bin = >=9900)', 'area_km2_spherical_pixels']); [w.writerow([i * 100, round(v, 2)]) for i, v in enumerate(bins100)]
 p2c = {r['band_id']: r for r in csv.DictReader(open(P2C, encoding='utf-8-sig'))} if os.path.exists(P2C) else {}
-with open(OUT + r'\comparison_with_phase2c_sample.csv', 'x', newline='', encoding='utf-8-sig') as f:
+with open(os.path.join(OUT, 'comparison_with_phase2c_sample.csv'), 'x', newline='', encoding='utf-8-sig') as f:
     w = csv.writer(f); w.writerow(['band', 'phase2c_sample_area_km2', 'full_dem_scaled_area_km2', 'difference_km2', 'difference_percent_of_full'])
     for q in range(NB):
         key = f'B{q + 1}'; s = None
@@ -84,7 +87,7 @@ with open(OUT + r'\comparison_with_phase2c_sample.csv', 'x', newline='', encodin
         full = band_area[q] * EQ / tot
         w.writerow([LAB[q], s if s is not None else '', round(full, 2), round(full - s, 2) if s is not None else '', round(100 * (full - s) / full, 3) if s is not None else ''])
 sha = hashlib.sha256(open(DEM, 'rb').read()).hexdigest()
-json.dump(dict(script='r1_dem_band_areas_full.py', run_utc=datetime.datetime.utcnow().isoformat(), dem=DEM, dem_sha256=sha, polygon_vertices=int(len(pts)), pixels_inside=int(total_n), nodata_pixels_inside=nodata_in,
-               spherical_total_km2=round(tot, 2), equal_area_reference_km2=EQ, runtime_s=round(time.time() - T0), method='pixel-centre even-odd scan-line; spherical pixel area; lower-inclusive bands'), open(OUT + r'\run_record.json', 'x'), indent=1)
+json.dump(dict(script='r1_dem_band_areas_full.py', run_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(), dem=DEM, dem_sha256=sha, polygon_vertices=int(len(pts)), pixels_inside=int(total_n), nodata_pixels_inside=nodata_in,
+               spherical_total_km2=round(tot, 2), equal_area_reference_km2=EQ, runtime_s=round(time.time() - T0), method='pixel-centre even-odd scan-line; spherical pixel area; lower-inclusive bands'), open(os.path.join(OUT, 'run_record.json'), 'x'), indent=1)
 print('total spherical km2', round(tot, 1), 'pixels', total_n, 'nodata', nodata_in)
 for q in range(NB): print(LAB[q], round(band_area[q] * EQ / tot, 1), round(100 * band_area[q] / tot, 2))

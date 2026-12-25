@@ -1,4 +1,6 @@
-"""R19: flag-only screening of DHM daily rainfall series for discontinuities and reporting-practice changes (roadmap 3.1). NOT an evaluation of CHIRPS; no CHIRPS data used.
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
+"""R19: flag-only screening of DHM daily rainfall series for discontinuities and reporting-practice changes NOT an evaluation of CHIRPS; no CHIRPS data used.
 Per station-year: completeness, total, wet-day frequency (>=1 mm), wet-day intensity, reporting resolution (share of integer wet-day values), longest Jun-Sep zero run, QC-flag count.
 Relative screening: log ratio of the station's annual total to the median of the other stations' totals in the same complete year (needs >=4 reference stations; neighbours are not independent of one another and
 are not homologous in elevation, so this is a screening aid only). Pettitt p (approximate) flags only; records are 2011-2024 (<=14 years), so no break is 'confirmed'. Usage: python -I r19_dhm_precip_homogeneity_screening.py <new_output_folder>"""
@@ -19,7 +21,7 @@ for s in ST:
             cur = cur + 1 if v == 1 else 0; best = max(best, cur)
         rows.append(dict(station_uid=s, name=D.sm.loc[s, 'name'], year=y, n_valid=len(gg), complete_year=len(gg) >= need, total_mm=gg.sum(), wet_day_freq_pct=100 * len(wet) / len(gg) if len(gg) else np.nan, mean_wet_day_mm=wet.mean() if len(wet) else np.nan,
                          pct_wet_integer=100 * (wet == wet.round()).mean() if len(wet) else np.nan, max_daily_mm=gg.max(), n_qc_flagged=int(sum(1 for d in gg.index if (s, d) in flagged)), longest_JJAS_zero_run_days=best, n_valid_JJAS=len(jjas)))
-Y = pd.DataFrame(rows); Y.to_csv(OUT + r'\station_year_screening_table.csv', index=False, mode='x', encoding='utf-8-sig')
+Y = pd.DataFrame(rows); Y.to_csv(os.path.join(OUT, 'station_year_screening_table.csv'), index=False, mode='x', encoding='utf-8-sig')
 C = Y[Y.complete_year].pivot(index='year', columns='station_uid', values='total_mm'); res = []
 for s in ST:
     ref = C.drop(columns=s); ok = C[s].notna() & (ref.notna().sum(axis=1) >= 4); lr = np.log(C[s][ok] / ref[ok].median(axis=1))
@@ -37,6 +39,6 @@ for s in ST:
         if p is not None and p < 0.10: fl.append(f'{k}: possible discontinuity after {row[k + "_break_after_year"] if k != "rel_logratio" else row["rel_logratio_break_after_year"]} (Pettitt p~{p:.2f})')
     if row['n_years_zero_run_ge20_with_valid_JJAS_ge110']: fl.append('long Jun-Sep zero run(s) >=20 d in near-complete season: check for missing coded as zero')
     row['screening_flags'] = ' | '.join(fl); res.append(row)
-R = pd.DataFrame(res); R.to_csv(OUT + r'\station_screening_flags.csv', index=False, mode='x', encoding='utf-8-sig')
-json.dump(dict(script='r19_dhm_precip_homogeneity_screening.py', run_utc=datetime.datetime.utcnow().isoformat(), note='flag-only; <=14 yr records; no values altered; no CHIRPS used; Pettitt p approximate'), open(OUT + r'\run_record.json', 'x'), indent=1)
+R = pd.DataFrame(res); R.to_csv(os.path.join(OUT, 'station_screening_flags.csv'), index=False, mode='x', encoding='utf-8-sig')
+json.dump(dict(script='r19_dhm_precip_homogeneity_screening.py', run_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(), note='flag-only; <=14 yr records; no values altered; no CHIRPS used; Pettitt p approximate'), open(os.path.join(OUT, 'run_record.json'), 'x'), indent=1)
 print(R[['name', 'n_complete_years', 'rel_logratio_pettitt_p', 'rel_logratio_break_after_year', 'pct_wet_integer_min', 'pct_wet_integer_max', 'n_years_zero_run_ge20_with_valid_JJAS_ge110', 'screening_flags']].round(2).to_string())

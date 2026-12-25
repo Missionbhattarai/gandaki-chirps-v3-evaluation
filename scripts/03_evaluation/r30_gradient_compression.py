@@ -1,4 +1,6 @@
-"""R30: protocol 10 section 4 D4-net (gradient compression) and a-priori geographic setting; amendment A1 sensitivity (DEM-flagged stations
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
+"""Gradient compression (D4-net) and a-priori geographic setting, plus DEM-mismatch sensitivity (flagged stations
 excluded). Uses precip_data (run via r29 for the expanded network). Usage: python -I r29_run_expanded.py r30_gradient_compression.py <new_output_folder>"""
 import sys, os, json
 sys.dont_write_bytecode = True
@@ -8,7 +10,7 @@ import precip_data as D, eval_lib as L
 OUT = os.path.abspath(sys.argv[1]); os.makedirs(OUT, exist_ok=False)
 YEARS = np.arange(D.Y0, D.Y1 + 1); NY = len(YEARS); B = 2000; rng = np.random.default_rng(20261220)
 W = np.vstack([np.ones(NY)] + [np.bincount(rng.integers(0, NY, NY), minlength=NY) for _ in range(B)])
-LEE_DIST = {'Mustang', 'Manang'}; LEE_IDX = {'806', '833'}   # a priori (protocol 10 section 4)
+LEE_DIST = {'Mustang', 'Manang'}; LEE_IDX = {'806', '833'}   # a priori rain-shadow classification
 setting = {s: 'trans-Himalayan/leeward' if (D.sm.loc[s, 'district'] in LEE_DIST or D.sm.loc[s, 'index_raw'] in LEE_IDX) else 'windward/southern' for s in D.S17}
 A = {}
 for s in D.S17:
@@ -45,14 +47,14 @@ for name, st in SETS.items():
         for k, s in enumerate(st):
             per.append(dict(station_uid=s, index=D.sm.loc[s, 'index_raw'], name=D.sm.loc[s, 'name'], district=D.sm.loc[s, 'district'], elev_m=D.sm.loc[s, 'elevation_m'], setting=setting[s], in_primary=s in D.S16,
                             dem_flag=bool(D.sm.loc[s, 'dem_flag']), n_years=int(A[s][:, 0].sum()), obs_mean_annual_mm=Om[0, k], chirps_mean_annual_mm=Cm[0, k], ratio=Cm[0, k] / Om[0, k]))
-T = pd.DataFrame(rows); T.to_csv(OUT + r'\D4net_gradient_compression_slopes.csv', index=False, mode='x', encoding='utf-8-sig')
-PS = pd.DataFrame(per); PS.to_csv(OUT + r'\station_mean_annual_obs_vs_chirps.csv', index=False, mode='x', encoding='utf-8-sig')
+T = pd.DataFrame(rows); T.to_csv(os.path.join(OUT, 'D4net_gradient_compression_slopes.csv'), index=False, mode='x', encoding='utf-8-sig')
+PS = pd.DataFrame(per); PS.to_csv(os.path.join(OUT, 'station_mean_annual_obs_vs_chirps.csv'), index=False, mode='x', encoding='utf-8-sig')
 # bias by a-priori setting (primary), with year-block interval on the median ln ratio
 g = []
 for st_name in ('windward/southern', 'trans-Himalayan/leeward'):
     st = [s for s in D.S16 if setting[s] == st_name]; Om, Cm = means(st); m = np.nanmedian(np.log(Cm / Om), 1)
     g.append(dict(setting=st_name, n=len(st), median_ratio=float(np.exp(m[0])), lo=float(np.exp(summ(m[1:])[0])), hi=float(np.exp(summ(m[1:])[1]))))
-G = pd.DataFrame(g); G.to_csv(OUT + r'\bias_by_geographic_setting.csv', index=False, mode='x', encoding='utf-8-sig')
-json.dump(dict(script='r30_gradient_compression.py', B=B, seed=20261220, period=[int(D.Y0), int(D.Y1)], leeward_rule='district Mustang/Manang or index 806/833'), open(OUT + r'\run_record.json', 'x'), indent=1)
+G = pd.DataFrame(g); G.to_csv(os.path.join(OUT, 'bias_by_geographic_setting.csv'), index=False, mode='x', encoding='utf-8-sig')
+json.dump(dict(script='r30_gradient_compression.py', B=B, seed=20261220, period=[int(D.Y0), int(D.Y1)], leeward_rule='district Mustang/Manang or index 806/833'), open(os.path.join(OUT, 'run_record.json'), 'x'), indent=1)
 pd.set_option('display.width', 250); print(T.round(3).to_string()); print(G.round(3).to_string())
 print(PS[PS.setting != 'windward/southern'].round(2).to_string())

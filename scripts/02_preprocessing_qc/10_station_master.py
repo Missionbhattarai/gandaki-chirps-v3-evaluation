@@ -1,4 +1,6 @@
-"""Task 2a: station master + crosswalk. Reads originals only; creates new CSVs."""
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
+"""Build station master and workbook crosswalk. Reads inputs only; creates new CSVs."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from p2a_common import *
@@ -13,7 +15,7 @@ poly = Path(pts)
 # ---- read Stations sheets and data headers
 cross = []   # one row per data column per workbook
 for key, wb in WORKBOOKS.items():
-    path = DHM + '\\' + wb['file']
+    path = os.path.join(DHM, wb['file'])
     st = read_sheet(path, 1)
     data = read_sheet(path, 0)
     st_rows = [(rn, c) for rn, c in st['rows'][1:]]
@@ -154,13 +156,13 @@ for r in cross:
 
 # ---- write
 mh = list(master[0].keys())
-write_csv(OUT + r'\station_master.csv', mh, [[m[k] for k in mh] for m in master])
+write_csv(os.path.join(OUT, 'station_master.csv'), mh, [[m[k] for k in mh] for m in master])
 ch = ['station_uid', 'workbook', 'var_key', 'data_sheet', 'data_col_letter', 'data_col_number', 'header_raw', 'name_from_header', 'station_sheet', 'station_sheet_row',
       'position_matches_header', 'index_raw', 'name', 'district', 'lat', 'lon', 'elevation_m', 'n_data_rows', 'n_numeric', 'n_blank_empty_string', 'n_blank_no_cell', 'n_other', 'column_state']
 cross.sort(key=lambda r: (r['station_uid'], r['workbook']))
-write_csv(OUT + r'\station_crosswalk.csv', ch, [[r[k] for k in ch] for r in cross])
+write_csv(os.path.join(OUT, 'station_crosswalk.csv'), ch, [[r[k] for k in ch] for r in cross])
 ih = list(ident[0].keys())
-write_csv(OUT + r'\empty_column_identity_check.csv', ih, [[i[k] for k in ih] for i in ident])
+write_csv(os.path.join(OUT, 'empty_column_identity_check.csv'), ih, [[i[k] for k in ih] for i in ident])
 print('stations', len(master), 'crosswalk rows', len(cross), 'empty-column checks', len(ident))
 for m in master:
     print(m['station_uid'], m['index_raw'], m['name'][:28].ljust(28), m['basin_class'].ljust(13), m['signed_distance_to_polygon_edge_km'], m['coords_consistent_across_workbooks'],

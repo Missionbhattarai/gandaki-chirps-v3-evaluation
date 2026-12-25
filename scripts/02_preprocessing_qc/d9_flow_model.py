@@ -1,5 +1,7 @@
-"""D9: DEM-based drainage topology of the six DHM discharge stations (read-only; no station coordinate is changed, no discharge value is read).
-Method (documented in 03_Documentation/d9_topology/02_D9_Methodology_and_Uncertainty_Report.md):
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
+"""DEM-based drainage topology of the six DHM discharge stations (read-only; no station coordinate is changed, no discharge value is read).
+Method:
  1. read the project DEM (gandaki_dem.tif, 1 arc-second, WGS84, int16) for a window around the basin, tile by tile (no full-file load);
  2. block-average to FACT x FACT cells (FACT 3 = 3 arc-second, about 90 m; FACT 9 = about 270 m);
  3. Priority-Flood depression filling with flow directions (Barnes, Lehman and Mulla 2014, as a pure-Python implementation): the pop order is a valid
@@ -9,21 +11,22 @@ Method (documented in 03_Documentation/d9_topology/02_D9_Methodology_and_Uncerta
     (a computational sensitivity device; the recorded station coordinates are NOT altered);
  6. catchment delineation by downstream-station bit labels, pairwise confluences, and downstream paths.
 Usage: python -I d9_flow_model.py <FACT 3|9> <new_output_folder>"""
-import os as _gr_os; GANDAKI_ROOT = _gr_os.environ.get('GANDAKI_ROOT', _gr_os.path.normpath(_gr_os.path.join(_gr_os.path.dirname(_gr_os.path.abspath(__file__)), '..', '..', 'data')))  # code-release edit: configurable project root
+import os
+GANDAKI_ROOT = os.environ.get('GANDAKI_ROOT', os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'data')))
 import sys, os, io, math, struct, json, csv, heapq, time, array
 sys.dont_write_bytecode = True
 import numpy as np
 from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
-sys.path.insert(0, _gr_os.path.dirname(_gr_os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from p2a_common import read_basin_polygon
 from matplotlib.path import Path
 FACT = int(sys.argv[1]); OUT = os.path.abspath(sys.argv[2]); os.makedirs(OUT, exist_ok=False)
 TIEBREAK = sys.argv[3] if len(sys.argv) > 3 else 'fifo'          # order in which equal-elevation cells are popped (flats and filled depressions): fifo (default) or lifo (sensitivity test)
-REFCSV = GANDAKI_ROOT + r'\04_Processed_Data\d9_topology_verification\reference\dhm_published_station_list_2019_rows_in_study_window.csv'
+REFCSV = os.path.join(GANDAKI_ROOT, '04_Processed_Data', 'd9_topology_verification', 'reference', 'dhm_published_station_list_2019_rows_in_study_window.csv')
 T0 = time.time(); log = lambda *a: print(f'[{time.time() - T0:7.1f}s]', *a, flush=True)
-RAW = GANDAKI_ROOT + r'\01_Raw_Data'
-DEM = RAW + r'\05_Other_Data\gandaki_dem.tif'
+RAW = os.path.join(GANDAKI_ROOT, '01_Raw_Data')
+DEM = os.path.join(RAW, '05_Other_Data', 'gandaki_dem.tif')
 STN = [  # id, label, lat deg, lon deg (unmodified, from the DHM published list in station_metadata_table.csv), DHM drainage km2, official elevation m
     ('419.1', 'Kali Gandaki at Ansing', 27 + 53 / 60 + 5 / 3600, 83 + 47 / 60 + 42 / 3600, 10020, 351),
     ('438', 'Madi at Shisaghat', 28 + 6 / 60, 84 + 14 / 60, 858, 457),
@@ -179,7 +182,7 @@ polyb, _ = read_basin_polygon(); pbasin = Path(polyb)
 
 
 def nepal_rings():
-    d = open(RAW + r'\05_Other_Data\Nepal_Boundary\Nepal.shp', 'rb').read(); rings = []
+    d = open(os.path.join(RAW, '05_Other_Data', 'Nepal_Boundary', 'Nepal.shp'), 'rb').read(); rings = []
     off = 100
     while off < len(d):
         clen, = struct.unpack('>i', d[off + 4:off + 8]); rec = d[off + 8:off + 8 + clen * 2]; off += 8 + clen * 2
@@ -202,7 +205,7 @@ for k, sid in enumerate(sids):
     for r in NR_: inn ^= Path(r).contains_points(pts)
     rows_c.append([sid, S[sid]['label'], S[sid]['dhm'], round(area, 1), round(area / S[sid]['dhm'], 3), len(ij), round(float(zz[msk].mean()), 0), round(float(zz[msk].max()), 0),
                    round(float(lat_c[ib1]), 3), round(float(lat_c[ib0]), 3), round(float(lon_c[jb0]), 3), round(float(lon_c[jb1]), 3), round(inb, 3), round(float(inn.mean()), 3), edge])
-with open(OUT + r'\catchment_summary_primary.csv', 'x', newline='', encoding='utf-8-sig') as f:
+with open(os.path.join(OUT, 'catchment_summary_primary.csv'), 'x', newline='', encoding='utf-8-sig') as f:
     w = csv.writer(f); w.writerow(['station', 'label', 'dhm_area_km2', 'dem_area_km2', 'dem_over_dhm', 'cells', 'mean_elev_m', 'max_elev_m', 'south_lat', 'north_lat', 'west_lon', 'east_lon', 'share_inside_basin_polygon',
                                    'share_inside_Nepal_polygon_NAGARKOT_unshifted', 'touches_window_edge']); w.writerows(rows_c)
 
@@ -214,7 +217,7 @@ for sid in sids:
         pc = (i + 1) * Wp + j + 1; b = bits[pc]
         rows_k.append([sid, R, round(float(lon_c[j]), 5), round(float(lat_c[i]), 5), round(d * 1000), round(float(accn[i, j]), 1), round(float(accn[i, j]) / s['dhm'], 3), round(float(zz[i, j]), 0), s['elev'], b])
     rows_k.append([sid, 'raw_cell', round(float(lon_c[j0]), 5), round(float(lat_c[i0]), 5), 0, round(float(accn[i0, j0]), 1), round(float(accn[i0, j0]) / s['dhm'], 3), round(float(zz[i0, j0]), 0), s['elev'], bits[(i0 + 1) * Wp + j0 + 1]])
-with open(OUT + r'\station_candidate_outlets.csv', 'x', newline='', encoding='utf-8-sig') as f:
+with open(os.path.join(OUT, 'station_candidate_outlets.csv'), 'x', newline='', encoding='utf-8-sig') as f:
     w = csv.writer(f); w.writerow(['station', 'search_radius_km', 'cell_lon', 'cell_lat', 'offset_from_recorded_coordinate_m', 'accumulation_km2', 'accumulation_over_dhm_area', 'dem_cell_elev_m', 'official_elev_m', 'downstream_station_bitmask']); w.writerows(rows_k)
 
 
@@ -239,9 +242,9 @@ for sid in sids:
     reach = [x for x in sids if x != sid and (bits[p[0]] >> sids.index(x)) & 1]
     lens[sid] = d
     rows_p.append([sid, round(d, 1), len(p), ';'.join(reach)])
-with open(OUT + r'\downstream_paths_summary.csv', 'x', newline='', encoding='utf-8-sig') as f:
+with open(os.path.join(OUT, 'downstream_paths_summary.csv'), 'x', newline='', encoding='utf-8-sig') as f:
     w = csv.writer(f); w.writerow(['station', 'path_length_km_to_window_edge', 'cells', 'gauged_stations_downstream_on_path']); w.writerows(rows_p)
-with open(OUT + r'\downstream_paths_points.csv', 'x', newline='', encoding='utf-8-sig') as f:
+with open(os.path.join(OUT, 'downstream_paths_points.csv'), 'x', newline='', encoding='utf-8-sig') as f:
     w = csv.writer(f); w.writerow(['station', 'index_along_path', 'lon', 'lat', 'accumulation_km2'])
     for sid in sids:
         p = paths[sid]
@@ -256,7 +259,7 @@ for a in range(len(sids)):
         if hit is None: rows_m.append([sa, sb_, '', '', '', '', '']); continue
         c = hit[2]; i, j = c // Wp - 1, c % Wp - 1
         rows_m.append([sa, sb_, round(float(lon_c[j]), 5), round(float(lat_c[i]), 5), round(float(accn[i, j]), 1), round(hit[0] * dy_km, 1), round(hit[1] * dy_km, 1)])
-with open(OUT + r'\pairwise_first_common_downstream_cell.csv', 'x', newline='', encoding='utf-8-sig') as f:
+with open(os.path.join(OUT, 'pairwise_first_common_downstream_cell.csv'), 'x', newline='', encoding='utf-8-sig') as f:
     w = csv.writer(f); w.writerow(['station_A', 'station_B', 'merge_lon', 'merge_lat', 'accumulation_km2_at_merge', 'approx_path_km_A_to_merge (cell count x cell size)', 'approx_path_km_B_to_merge']); w.writerows(rows_m)
 
 # raw-cell channel check: distance from the raw coordinate to the nearest cell with accumulation >= 10 km2 (within 5 km)
@@ -268,7 +271,7 @@ for sid in sids:
     if len(ci):
         dd = np.sqrt(((ci + ia - i0) * dy_km) ** 2 + ((cj + ja - j0) * dx_km[i0]) ** 2); k = int(np.argmin(dd)); rows_r.append([sid, round(float(dd[k]) * 1000), round(float(accn[ci[k] + ia, cj[k] + ja]), 1)])
     else: rows_r.append([sid, '', ''])
-with open(OUT + r'\raw_cell_to_nearest_channel_ge10km2.csv', 'x', newline='', encoding='utf-8-sig') as f:
+with open(os.path.join(OUT, 'raw_cell_to_nearest_channel_ge10km2.csv'), 'x', newline='', encoding='utf-8-sig') as f:
     w = csv.writer(f); w.writerow(['station', 'distance_m_raw_cell_to_nearest_cell_with_accum_ge_10km2', 'accumulation_km2_of_that_cell']); w.writerows(rows_r)
 
 # ---- six-station nesting matrix (from bit labels) ----
@@ -280,7 +283,7 @@ for a, sa in enumerate(sids):
         mb = (bitgrid & (1 << b)) > 0; inter = ma & mb; ia_ = float(area_row[np.nonzero(inter)[0]].sum())
         outlet_in = bool((bits[pcell[sa]] >> b) & 1)
         rows_n.append([sa, sb_, outlet_in, round(ia_, 1), round(ia_ / aa, 4)])
-with open(OUT + r'\six_station_nesting_matrix.csv', 'x', newline='', encoding='utf-8-sig') as f:
+with open(os.path.join(OUT, 'six_station_nesting_matrix.csv'), 'x', newline='', encoding='utf-8-sig') as f:
     w = csv.writer(f); w.writerow(['station_A', 'station_B', 'A_is_upstream_of_B (A outlet drains through B outlet cell)', 'overlap_area_km2_of_A_and_B_catchments', 'overlap_as_fraction_of_A_area']); w.writerows(rows_n)
 
 # ---- passive test stations from the DHM published list (positions and areas only; no discharge data) ----
@@ -300,7 +303,7 @@ for tid, lab, lat, lon, A, el, ls, los, lm, lom in tests:
     a_dem = float(accn[i, j]); pc = (i + 1) * Wp + j + 1; tpaths[tid] = path_from(pc)
     prec = 'seconds_given' if (int(ls) != 0 and int(los) != 0) else 'whole_minute_in_at_least_one_coordinate'
     rows_t.append([tid, lab, A, round(a_dem, 1), round(a_dem / A, 3), round(float(dk[k]) * 1000), el, round(float(zz[i, j]), 0), prec, 'flag_snapped_to_much_larger_river' if a_dem > 3 * A else ''])
-with open(OUT + r'\test_stations_area_check.csv', 'x', newline='', encoding='utf-8-sig') as f:
+with open(os.path.join(OUT, 'test_stations_area_check.csv'), 'x', newline='', encoding='utf-8-sig') as f:
     w = csv.writer(f); w.writerow(['station_number', 'river_and_location_DHM_list', 'dhm_listed_drainage_km2', 'dem_accumulation_km2_at_max_acc_cell_within_1km', 'dem_over_dhm', 'offset_m', 'official_elev_m', 'dem_cell_elev_m', 'coordinate_precision', 'flag']); w.writerows(rows_t)
 allp = dict(paths); allp.update(tpaths)
 labels_all = {s: S[s]['label'] for s in sids}; labels_all.update({t[0]: t[1] for t in tests})
@@ -309,14 +312,14 @@ psets = {k: set(v) for k, v in allp.items()}
 for a in allp:
     for b in allp:
         if a != b and allp[b][0] in psets[a]: rows_u.append([a, labels_all[a], b, labels_all[b]])   # B's outlet cell lies on A's downstream path => A is upstream of B
-with open(OUT + r'\upstream_downstream_pairs_all_stations.csv', 'x', newline='', encoding='utf-8-sig') as f:
+with open(os.path.join(OUT, 'upstream_downstream_pairs_all_stations.csv'), 'x', newline='', encoding='utf-8-sig') as f:
     w = csv.writer(f); w.writerow(['station_A (upstream)', 'A_label', 'station_B (downstream; A outlet cell drains through B outlet path)', 'B_label']); w.writerows(rows_u)
 
 _t = np.array(tgt_arr, dtype=np.int64).reshape(Hp, Wp)[1:-1, 1:-1]
 tgt_un = np.where(_t >= 0, (_t // Wp - 1) * W + (_t % Wp - 1), -1).astype(np.int32)       # flow target as flat index into the unpadded (H, W) grid; -1 = leaves the window
-np.savez_compressed(OUT + r'\grid_products.npz', flow_target_flat=tgt_un, filled_elev_m=filled[1:-1, 1:-1].astype(np.float32), bitlabels=bitgrid, acc_km2=accn.astype(np.float32), elev_m=zz, lon_c=lon_c, lat_c=lat_c, primary_cells=np.array([primary[s] for s in sids]), station_ids=np.array(sids),
+np.savez_compressed(os.path.join(OUT, 'grid_products.npz'), flow_target_flat=tgt_un, filled_elev_m=filled[1:-1, 1:-1].astype(np.float32), bitlabels=bitgrid, acc_km2=accn.astype(np.float32), elev_m=zz, lon_c=lon_c, lat_c=lat_c, primary_cells=np.array([primary[s] for s in sids]), station_ids=np.array(sids),
                     raw_cells=np.array([S[s]['raw'] for s in sids]), cell_deg=cs)
 meta = dict(factor=FACT, cell_deg=cs, cell_m=round(dy_km * 1000, 1), grid=[H, W], window_lon=[LON0, LON1], window_lat=[LAT0, LAT1], nodata_cells_in_window=n_nodata, cells_raised_by_filling=n_raised,
             cells_using_parent_pointer=int((~has).sum()), fill_diagnostics=raise_diag, primary_radius_km=PRIMARY_R, radii_km=RADII, runtime_s=round(time.time() - T0), dem_native_pixel_deg=px, window_origin_lon_lat=[oxw, oyw])
-with open(OUT + r'\run_metadata.json', 'x') as f: json.dump(meta, f, indent=1)
+with open(os.path.join(OUT, 'run_metadata.json'), 'x') as f: json.dump(meta, f, indent=1)
 log('finished', meta)

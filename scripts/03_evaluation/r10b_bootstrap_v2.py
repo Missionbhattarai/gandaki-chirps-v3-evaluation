@@ -1,5 +1,7 @@
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
 """R10b: redesigned bootstrap for the precipitation evaluation (primary 16 stations; 17-station sensitivity).
-Design (documented in report v2):
+Bootstrap design:
  * Station level: WHOLE-YEAR block bootstrap (B=2000): years of the 2011-2024 record are resampled with replacement; every metric is recomputed from the resampled years
    (monthly climatology for the anomaly metric is RECOMPUTED inside each resample; period inclusion rules are kept; annual metrics use resampled annual totals).
    Whole years preserve within-year seasonal and daily dependence; between-year dependence is assumed weak (cannot be tested with 14 years).
@@ -93,7 +95,7 @@ for s in D.S17:
     for mt in MET:
         v = BO[s][mt]; v = v[np.isfinite(v)]; rows.append(dict(station_uid=s, name=D.sm.loc[s, 'name'], in_primary16=s in D.S16, metric=mt, point=PT[s][mt], p2_5=np.percentile(v, 2.5) if len(v) > 100 else np.nan, p97_5=np.percentile(v, 97.5) if len(v) > 100 else np.nan, n_valid_replicates=len(v),
                                                        n_complete_years_annual=len(data[s]['ya']), flag='annual/season-total r from <=14 years: interval very wide; NOT a robust skill estimate' if mt in ('annual_r',) or mt.startswith('sea_r') else ''))
-pd.DataFrame(rows).to_csv(OUT + r'\station_level_year_block_bootstrap.csv', index=False, mode='x', encoding='utf-8-sig')
+pd.DataFrame(rows).to_csv(os.path.join(OUT, 'station_level_year_block_bootstrap.csv'), index=False, mode='x', encoding='utf-8-sig')
 # aggregate
 agg = []
 for setname, st in (('PRIMARY_16', D.S16), ('SENS_17', D.S17)):
@@ -104,7 +106,7 @@ for setname, st in (('PRIMARY_16', D.S16), ('SENS_17', D.S17)):
         c = np.array([np.nanmedian(M_[b, rng.integers(0, len(st), len(st))]) for b in range(B)])   # (c) years shared then stations resampled
         agg.append(dict(station_set=setname, metric=mt, median_of_stations=pt, a_years_only_p2_5=np.nanpercentile(a, 2.5), a_years_only_p97_5=np.nanpercentile(a, 97.5), b_stations_only_p2_5=np.nanpercentile(bst, 2.5), b_stations_only_p97_5=np.nanpercentile(bst, 97.5),
                         c_both_p2_5=np.nanpercentile(c, 2.5), c_both_p97_5=np.nanpercentile(c, 97.5)))
-pd.DataFrame(agg).to_csv(OUT + r'\aggregate_median_bootstrap.csv', index=False, mode='x', encoding='utf-8-sig')
+pd.DataFrame(agg).to_csv(os.path.join(OUT, 'aggregate_median_bootstrap.csv'), index=False, mode='x', encoding='utf-8-sig')
 # stationary bootstrap (daily metrics) shared across stations
 cal = pd.date_range(f'{D.Y0}-01-01', f'{D.Y1}-12-31'); nd = len(cal); Ws = stationary_W(nd); stn = {}
 for s in D.S17:
@@ -114,11 +116,11 @@ for s in D.S17:
     for mt in ('daily_r', 'daily_kge', 'daily_rel_bias_pct'):
         v = stn[s][mt]; v = v[np.isfinite(v)]; yb = BO[s][mt]; yb = yb[np.isfinite(yb)]
         sb.append(dict(station_uid=s, name=D.sm.loc[s, 'name'], metric=mt, point=PT[s][mt], stationary_p2_5=np.percentile(v, 2.5), stationary_p97_5=np.percentile(v, 97.5), yearblock_p2_5=np.percentile(yb, 2.5), yearblock_p97_5=np.percentile(yb, 97.5)))
-SB = pd.DataFrame(sb); SB['width_ratio_stationary_over_yearblock'] = (SB.stationary_p97_5 - SB.stationary_p2_5) / (SB.yearblock_p97_5 - SB.yearblock_p2_5); SB.to_csv(OUT + r'\daily_metrics_stationary_vs_yearblock.csv', index=False, mode='x', encoding='utf-8-sig')
+SB = pd.DataFrame(sb); SB['width_ratio_stationary_over_yearblock'] = (SB.stationary_p97_5 - SB.stationary_p2_5) / (SB.yearblock_p97_5 - SB.yearblock_p2_5); SB.to_csv(os.path.join(OUT, 'daily_metrics_stationary_vs_yearblock.csv'), index=False, mode='x', encoding='utf-8-sig')
 sa = []
 for setname, st in (('PRIMARY_16', D.S16), ('SENS_17', D.S17)):
     for mt in ('daily_r', 'daily_kge', 'daily_rel_bias_pct'):
         a = np.nanmedian(np.column_stack([stn[s][mt] for s in st]), axis=1); sa.append(dict(station_set=setname, metric=mt, median_of_stations=np.nanmedian([PT[s][mt] for s in st]), stationary_shared_p2_5=np.nanpercentile(a, 2.5), stationary_shared_p97_5=np.nanpercentile(a, 97.5)))
-pd.DataFrame(sa).to_csv(OUT + r'\aggregate_daily_stationary_bootstrap.csv', index=False, mode='x', encoding='utf-8-sig')
-json.dump(dict(script='r10b_bootstrap_v2.py', run_utc=datetime.datetime.utcnow().isoformat(), seed=SEED, B_year_block=B, B_stationary=BS, mean_block_days=MB, years=[D.Y0, D.Y1], note='see script docstring for design and limits'), open(OUT + r'\run_record.json', 'x'), indent=1)
+pd.DataFrame(sa).to_csv(os.path.join(OUT, 'aggregate_daily_stationary_bootstrap.csv'), index=False, mode='x', encoding='utf-8-sig')
+json.dump(dict(script='r10b_bootstrap_v2.py', run_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(), seed=SEED, B_year_block=B, B_stationary=BS, mean_block_days=MB, years=[D.Y0, D.Y1]), open(os.path.join(OUT, 'run_record.json'), 'x'), indent=1)
 print('ok')

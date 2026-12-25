@@ -1,3 +1,5 @@
+# Copyright (c) 2026 Mission Bhattarai, Somnath Luitel, Dilip Rayamajhi, Suraj Thapa
+# Licensed under the MIT License (see LICENSE).
 """Readers for CHC CHIRPS v3 files (names may contain commas).
 stationsUsed: latitude,longitude,country_seqnum,country_name,station_name
 monthly_station_data: id,source,latitude,longitude,elevation,name,value (name may contain commas; value is last field)."""
