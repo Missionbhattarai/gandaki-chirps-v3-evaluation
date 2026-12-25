@@ -1,0 +1,77 @@
+index_number,name,station_uid,lat,lon,list_lat,list_lon,selected_primary,selected_sensitivity_near_boundary
+730,Sitapur (Nepaney),,,,27.88503,83.13967,False,True
+805,Syangja,,,,28.09874,83.87251,True,False
+801,Jagat (Setibas),,,,28.36667,84.9,True,False
+802,Khudi Bazar,,,,28.28221,84.3564,True,False
+804,Pokhara Airport,,,,28.20018,83.97952,True,False
+806,Larke Samdo,DHM_S20,28.650092,84.633574,28.66667,84.61667,True,False
+807,Kunchha,DHM_S21,28.12677778,84.34494167,28.12678,84.34494,True,False
+808,Bandipur,,,,27.94183,84.40638,True,False
+810,Chapakot,,,,27.89994,83.84586,True,False
+811,Malepatan (Pokhara),,,,28.21849,83.9742,True,False
+813,Bhadaure Deurali,,,,28.26556,83.82212,True,False
+814,Lumle,,,,28.29654,83.81791,True,False
+815,Khairini Tar,,,,28.02696,84.0866,True,False
+817,Damauli,,,,27.97368,84.26509,True,False
+818,Lamachaur,,,,28.26168,83.96873,True,False
+820,Manang Bhot,DHM_S22,28.66627083,84.02257194,28.66627,84.02257,True,False
+824,Sikles,DHM_S24,28.355852,84.102068,28.35806,84.10518,True,False
+826,Walling,,,,27.97731,83.75532,True,False
+829,Sallyan (Kaski),,,,28.27652,83.79603,True,False
+830,Pamdur,,,,28.28958,83.83304,True,False
+832,Dandaswara,DHM_S25,28.08492222,83.92200833,28.08492,83.92201,True,False
+833,Chhekampar,DHM_S26,28.489951,85.042976,28.48333,85.0,True,False
+823,Gharedhunga,DHM_S23,28.14750556,84.58002778,28.14751,84.58003,True,False
+809,Gorkha (Birenchowk),,,,27.97139,84.58944,True,False
+907,Amlekhganj,,,,27.2813,84.9919,False,True
+902,Rampur,DHM_S27,27.654025,84.35079444,27.65403,84.35079,True,False
+903,Jhuwani,,,,27.5909,84.5223,True,False
+904,Chisapani Gadhi,,,,27.55973,85.1386,True,False
+906,Hetauda N.F.I.,DHM_S28,27.420213,85.025209,27.4227,85.0279,True,False
+915,Markhu Gaun,,,,27.619,85.1496,False,True
+927,Bharatpur,,,,27.68902,84.42934,True,False
+919,Makwanpur Gadhi,,,,27.4162,85.1562,True,False
+1004,Nuwakot,DHM_S31,27.914975,85.16463889,27.91497,85.16464,True,False
+1007,Kakani,,,,27.81439,85.26978,True,False
+1077,Sundarijal (Alapot),,,,27.75007,85.43119,False,True
+1079,Nagarjun,,,,27.75788,85.27716,False,True
+1002,Arughat (rainfall),,,,28.05,84.82,True,False
+601,Jomsom,,,,28.78401,83.72982,True,False
+607,Lete,,,,28.63273,83.60922,True,False
+604,Thakmarpha,,,,28.73887,83.68183,True,False
+605,Baglung,,,,28.26364,83.60032,True,False
+608,Ranipauwa (Muktinath),,,,28.81556,83.86222,True,False
+613,Karkineta,,,,28.17727,83.7482,True,False
+614,Kushma,,,,28.22494,83.67692,True,False
+615,Bobang,DHM_S06,28.397338,83.084485,28.39736,83.08447,True,False
+619,Ghorepani,,,,28.4,83.73333,True,False
+620,Tribeni,,,,28.03414,83.64522,True,False
+622,Rangkhani,DHM_S07,28.14408889,83.55824444,28.14409,83.55824,True,False
+624,Samar Gaun,,,,28.96202,83.80163,True,False
+625,Dhakarjhong,DHM_S08,28.8235957,83.7395057,28.82359,83.73951,True,False
+626,Bega,,,,28.44271,83.57618,True,False
+627,Kuhun,,,,28.38333,83.48333,True,False
+628,Muna,,,,28.5,83.3,True,False
+629,Baghara,,,,28.56667,83.38333,True,False
+630,Sirkon,,,,28.12732,83.63471,True,False
+633,Chhoser,,,,29.22713,83.97982,True,False
+606,Tatopani (Ratopani),DHM_S04,28.47749278,83.64041583,28.47749,83.64042,True,False
+621,Darbang,,,,28.38333,83.4,True,False
+702,Tansen,DHM_S11,27.86366111,83.53871111,27.86366,83.53871,False,True
+715,Khanchikot,,,,27.92206,83.12981,True,False
+722,Musikot,DHM_S15,28.16998056,83.26802778,28.16998,83.26803,True,False
+725,Tamghas,,,,28.0636,83.24353,True,False
+728,Semari,,,,27.46819,83.78612,False,True
+701,Ridi,,,,27.93857,83.44315,True,False
+726,Gandakot,,,,27.86541,83.95603,True,False
+704,Beluwa (Girwari),,,,27.67488,84.07438,True,False
+710,Dumkibas,DHM_S13,27.59102222,83.86770278,27.59102,83.8677,True,False
+1017,Duwachaur,,,,27.85776,85.56695,False,True
+1035,Sankhu,,,,27.74437,85.4769,False,True
+1039,Panipokhari (Kathmandu),,,,27.72864,85.32415,False,True
+1054,Thamachit,,,,28.18352,85.30184,True,False
+1055,Dhunche,,,,28.10999,85.30176,True,False
+1058,Tarke Ghyang,,,,27.99932,85.55444,False,True
+1081,Jitpurphedhi,,,,27.78419,85.29049,False,True
+1057,Pansayakhola,,,,28.02851,85.10623,True,False
+1038,Dhunibesi,,,,27.72312,85.1642,True,False
