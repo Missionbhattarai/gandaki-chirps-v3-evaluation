@@ -1,0 +1,19 @@
+{
+ "script": "r59",
+ "B": 50000,
+ "seed": 20261225,
+ "rho": {
+  "windward_ratio_vs_elev": [
+   -0.2828717910136578,
+   0.03821187907259878
+  ],
+  "windward_ratio_vs_gauge_total": [
+   -0.353764055650848,
+   0.008683912026755447
+  ]
+ },
+ "share_of_trans_ln_excess": {
+  "climatology": 0.7517525828194414,
+  "after_satellite": 1.0468997707406311
+ }
+}
